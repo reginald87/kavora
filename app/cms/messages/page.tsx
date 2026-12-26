@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { CmsSidebar } from "@/components/cms/cms-sidebar";
 import { SectionTabs } from "@/components/cms/section-tabs";
 import { JournalMessageCard, PublisherMessageCard } from "@/components/cms/contact-message-manager";
 import { getSession } from "@/lib/auth";
@@ -8,7 +10,7 @@ function formatDate(value: Date) {
   return value.toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export default async function CmsMessagesPage({
+async function MessagesContent({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string; journal?: string }>;
@@ -35,97 +37,115 @@ export default async function CmsMessagesPage({
   const journalNew = journalMessages.filter((m) => m.status === "NEW").length;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="section-kicker">Website content</p>
-        <h1 className="section-title">Contact messages</h1>
-        <p className="section-copy mt-2">View messages sent from publisher and journal contact pages. Save a reply note and update status.</p>
-      </div>
+    <div className="min-h-screen bg-[var(--color-surface)] lg:flex">
+      <CmsSidebar user={{ name: session.name, role: session.role }} active="messages" />
+      <main className="mx-auto w-full max-w-7xl min-w-0 p-4 md:p-8">
+        <header className="mb-6 border-b border-[var(--color-outline-variant)] pb-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-primary)]">Website content</p>
+          <h1 className="mt-2 font-serif text-3xl font-semibold text-[var(--color-primary)]">Contact messages</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--color-on-surface-muted)]">
+            View messages sent from publisher and journal contact pages. Save a reply note and update status.
+          </p>
+        </header>
 
-      <SectionTabs
-        tabs={[
-          { key: "publisher", label: "Publisher contact", count: publisherNew },
-          { key: "journals", label: "Journal contact", count: journalNew },
-        ]}
-      />
+        <SectionTabs
+          tabs={[
+            { key: "publisher", label: "Publisher contact", count: publisherNew },
+            { key: "journals", label: "Journal contact", count: journalNew },
+          ]}
+        />
 
-      {activeTab === "publisher" ? (
-        <section className="space-y-4">
-          <p className="text-sm text-[var(--ink-muted)]">{publisherMessages.length} message(s) from the main Contact page.</p>
-          {publisherMessages.length === 0 ? (
-            <div className="editorial-card p-8 text-center text-[var(--ink-muted)]">No publisher contact messages yet.</div>
-          ) : (
-            <div className="grid gap-4">{publisherMessages.map((message) => (
-              <PublisherMessageCard
-                key={message.id}
-                message={{
-                  id: message.id,
-                  name: message.name,
-                  email: message.email,
-                  subject: message.subject,
-                  category: message.category,
-                  message: message.message,
-                  status: message.status,
-                  replyMessage: message.replyMessage,
-                  createdAt: formatDate(message.createdAt),
-                }}
-              />
-            ))}</div>
-          )}
-        </section>
-      ) : (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[var(--ink-muted)]">{journalMessages.length} message(s) from journal contact pages.</p>
-            <form method="get" className="flex items-center gap-2">
-              <input type="hidden" name="tab" value="journals" />
-              <select name="journal" defaultValue={journalFilter ?? ""} className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm">
-                <option value="">All journals</option>
-                {journals.map((j) => <option key={j.id} value={j.id}>{j.code} — {j.name}</option>)}
-              </select>
-              <button type="submit" className="secondary-button">Filter</button>
-            </form>
-          </div>
-          {journalMessages.length === 0 ? (
-            <div className="editorial-card p-8 text-center text-[var(--ink-muted)]">No journal contact messages yet.</div>
-          ) : (
-            <div className="space-y-6">
-              {journals
-                .filter((j) => !journalFilter || j.id === journalFilter)
-                .map((j) => {
-                  const msgs = journalMessages.filter((m) => m.journalId === j.id);
-                  if (msgs.length === 0) return null;
-                  return (
-                    <div key={j.id} className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <h2 className="font-serif text-[1.35rem] text-[var(--ink)]">{j.name}</h2>
-                        <span className="text-xs text-[var(--ink-muted)]">{j.code}</span>
-                        <span className="rounded-md border border-[var(--border)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink-muted)]">{msgs.filter((m)=>m.status==="NEW").length} new</span>
-                      </div>
-                      <div className="grid gap-4">{msgs.map((message) => (
-                        <JournalMessageCard
-                          key={message.id}
-                          journalId={j.id}
-                          message={{
-                            id: message.id,
-                            name: message.name,
-                            email: message.email,
-                            subject: message.subject,
-                            role: message.role,
-                            message: message.message,
-                            status: message.status,
-                            replyMessage: message.replyMessage,
-                            createdAt: formatDate(message.createdAt),
-                          }}
-                        />
-                      ))}</div>
-                    </div>
-                  );
-                })}
+        {activeTab === "publisher" ? (
+          <section className="space-y-4">
+            <p className="text-sm text-[var(--color-on-surface-muted)]">{publisherMessages.length} message(s) from the main Contact page.</p>
+            {publisherMessages.length === 0 ? (
+              <div className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-8 text-center text-sm text-[var(--color-on-surface-muted)] shadow-[var(--shadow-card)]">No publisher contact messages yet.</div>
+            ) : (
+              <div className="grid gap-4">{publisherMessages.map((message) => (
+                <PublisherMessageCard
+                  key={message.id}
+                  message={{
+                    id: message.id,
+                    name: message.name,
+                    email: message.email,
+                    subject: message.subject,
+                    category: message.category,
+                    message: message.message,
+                    status: message.status,
+                    replyMessage: message.replyMessage,
+                    createdAt: formatDate(message.createdAt),
+                  }}
+                />
+              ))}</div>
+            )}
+          </section>
+        ) : (
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-[var(--color-on-surface-muted)]">{journalMessages.length} message(s) from journal contact pages.</p>
+              <form method="get" className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="tab" value="journals" />
+                <label className="sr-only" htmlFor="journal-filter">Filter by journal</label>
+                <select id="journal-filter" name="journal" defaultValue={journalFilter ?? ""} className="h-10 rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-white px-3 text-sm text-[var(--color-on-surface)]">
+                  <option value="">All journals</option>
+                  {journals.map((j) => <option key={j.id} value={j.id}>{j.code} - {j.name}</option>)}
+                </select>
+                <button type="submit" className="inline-flex h-10 items-center rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] px-4 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)]">Filter</button>
+              </form>
             </div>
-          )}
-        </section>
-      )}
+            {journalMessages.length === 0 ? (
+              <div className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-8 text-center text-sm text-[var(--color-on-surface-muted)] shadow-[var(--shadow-card)]">No journal contact messages yet.</div>
+            ) : (
+              <div className="space-y-6">
+                {journals
+                  .filter((j) => !journalFilter || j.id === journalFilter)
+                  .map((j) => {
+                    const msgs = journalMessages.filter((m) => m.journalId === j.id);
+                    if (msgs.length === 0) return null;
+                    return (
+                      <div key={j.id} className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h2 className="font-serif text-xl font-semibold text-[var(--color-primary)]">{j.name}</h2>
+                          <span className="font-mono text-xs font-semibold text-[var(--color-on-surface-muted)]">{j.code}</span>
+                          <span className="rounded-sm bg-[var(--color-primary-container)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-on-primary-container)]">{msgs.filter((m)=>m.status==="NEW").length} new</span>
+                        </div>
+                        <div className="grid gap-4">{msgs.map((message) => (
+                          <JournalMessageCard
+                            key={message.id}
+                            journalId={j.id}
+                            message={{
+                              id: message.id,
+                              name: message.name,
+                              email: message.email,
+                              subject: message.subject,
+                              role: message.role,
+                              message: message.message,
+                              status: message.status,
+                              replyMessage: message.replyMessage,
+                              createdAt: formatDate(message.createdAt),
+                            }}
+                          />
+                        ))}</div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </section>
+        )}
+      </main>
     </div>
+  );
+}
+
+export default function CmsMessagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; journal?: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--color-surface)]" aria-label="Loading messages" />}>
+      <MessagesContent searchParams={searchParams} />
+    </Suspense>
   );
 }

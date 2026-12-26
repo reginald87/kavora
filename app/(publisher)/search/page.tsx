@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getLatestPublishedArticles } from "@/lib/queries/articles";
 import { getJournals } from "@/lib/queries/journals";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 
 export const metadata: Metadata = { title: "Search" };
 
@@ -14,9 +15,10 @@ async function SearchResults({
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q.trim() : "";
   const journalSlug = typeof params.journal === "string" ? params.journal : "";
-  const [articles, journals] = await Promise.all([
+  const [articles, journals, content] = await Promise.all([
     getLatestPublishedArticles(50),
     getJournals(),
+    getSiteContentMap(),
   ]);
   const normalizedQuery = query.toLowerCase();
   const results = articles.filter((article) => {
@@ -31,22 +33,22 @@ async function SearchResults({
   return (
     <>
       <form action="/search" method="get" className="mt-6 grid gap-3 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-4 sm:grid-cols-[minmax(0,1fr)_240px_auto]">
-        <label className="sr-only" htmlFor="search-query">Search term</label>
+        <label className="sr-only" htmlFor="search-query">{content.searchPlaceholder}</label>
         <input
           id="search-query"
           name="q"
           defaultValue={query}
-          placeholder="Search article titles and abstracts"
+          placeholder={content.searchPlaceholder}
           className="h-10 rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 text-sm"
         />
-        <label className="sr-only" htmlFor="search-journal">Journal</label>
+        <label className="sr-only" htmlFor="search-journal">{content.searchAllJournals}</label>
         <select
           id="search-journal"
           name="journal"
           defaultValue={journalSlug}
           className="h-10 rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 text-sm"
         >
-          <option value="">All journals</option>
+          <option value="">{content.searchAllJournals}</option>
           {journals.map((journal) => (
             <option key={journal.slug} value={journal.slug}>{journal.name}</option>
           ))}
@@ -55,7 +57,7 @@ async function SearchResults({
           type="submit"
           className="h-10 rounded-[var(--radius-button)] bg-[var(--color-primary)] px-5 text-sm font-semibold text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]"
         >
-          Search
+          {content.searchButton}
         </button>
       </form>
 
@@ -80,7 +82,7 @@ async function SearchResults({
           ))}
           {results.length === 0 && (
             <div className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-6 text-sm text-[var(--color-on-surface-muted)]">
-              No published articles matched this search.
+              {content.searchEmpty}
             </div>
           )}
         </div>
@@ -89,16 +91,17 @@ async function SearchResults({
   );
 }
 
-export default function SearchPage({
+export default async function SearchPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string | string[]; journal?: string | string[] }>;
 }) {
+  const content = await getSiteContentMap();
   return (
     <div className="container-page py-16">
-      <h1 className="font-serif text-3xl font-bold text-[var(--color-primary)]">Search</h1>
+      <h1 className="font-serif text-3xl font-bold text-[var(--color-primary)]">{content.searchTitle}</h1>
       <p className="mt-2 text-base leading-7 text-[var(--color-on-surface-muted)]">
-        Search across journals and published articles.
+        {content.searchIntro}
       </p>
       <Suspense fallback={<div className="mt-6 h-32 animate-pulse rounded-[var(--radius-card)] bg-[var(--color-surface-subtle)]" />}>
         <SearchResults searchParams={searchParams} />
@@ -106,4 +109,3 @@ export default function SearchPage({
     </div>
   );
 }
-

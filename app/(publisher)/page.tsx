@@ -2,26 +2,66 @@ import Link from "next/link";
 import { FileEdit, Gavel } from "lucide-react";
 import { getJournals } from "@/lib/queries/journals";
 import { getLatestPublishedArticles } from "@/lib/queries/articles";
-import { HomeHero } from "@/components/publisher/home-hero";
+import { getSiteContentMap } from "@/lib/queries/site-content";
+import { db } from "@/lib/db";
+import { HomeHero, type HeroSlide } from "@/components/publisher/home-hero";
 import { JournalsCarousel } from "@/components/publisher/journals-carousel";
 import { ArticlesCarousel } from "@/components/publisher/articles-carousel";
 import { Button } from "@/components/ui/button";
 
 export default async function PublisherHomePage() {
-  const [journals, articles] = await Promise.all([getJournals(), getLatestPublishedArticles(6)]);
+  const [journals, articles, content, articleCount] = await Promise.all([
+    getJournals(),
+    getLatestPublishedArticles(6),
+    getSiteContentMap(),
+    db.article.count({ where: { status: "PUBLISHED" } }),
+  ]);
+
+  const metrics = [
+    { value: `${journals.length} ${journals.length === 1 ? "Journal" : "Journals"}`, label: content.homeMetricJournalsLabel },
+    { value: articleCount.toLocaleString("en-US"), label: content.homeMetricArticlesLabel },
+    { value: content.homeMetricDecisionValue, label: content.homeMetricDecisionLabel },
+    { value: content.homeMetricComplianceValue, label: content.homeMetricComplianceLabel },
+  ];
+
+  const slides: HeroSlide[] = [1, 2, 3].map((n) => {
+    const g = (k: string) => content[`${`homeHeroSlide${n}`}${k}` as keyof typeof content] || "";
+    return {
+      eyebrow: g("Eyebrow"),
+      title: g("Title"),
+      subtitle: g("Subtitle"),
+      body: g("Body"),
+      primary: { label: g("PrimaryLabel"), href: g("PrimaryHref") || "/journals" },
+      secondary: { label: g("SecondaryLabel"), href: g("SecondaryHref") || "/for-authors" },
+      panelTitle: g("PanelTitle"),
+      panel: [
+        [g("Panel1Label"), g("Panel1Value")],
+        [g("Panel2Label"), g("Panel2Value")],
+        [g("Panel3Label"), g("Panel3Value")],
+      ].filter(([l, v]) => l || v) as [string, string][],
+    };
+  }).filter((s) => s.title || s.body || s.eyebrow);
+
+  if (slides[0]) {
+    slides[0] = {
+      ...slides[0],
+      panel: slides[0].panel.map(([label, value]) => {
+        if (value) return [label, value];
+        const l = label.toLowerCase();
+        if (l.includes("journal")) return [label, String(journals.length)];
+        if (l.includes("article")) return [label, articleCount.toLocaleString("en-US")];
+        return [label, value];
+      }),
+    };
+  }
 
   return (
     <>
-      <HomeHero />
+      <HomeHero slides={slides} searchPlaceholder={content.homeHeroSearchPlaceholder} searchButton={content.homeHeroSearchButton} />
 
       <section aria-label="Publisher metrics" className="border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-card)]">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-6 md:px-6 lg:grid-cols-4 lg:px-8">
-          {[
-            { value: "9 Journals", label: "Peer-reviewed international titles" },
-            { value: "14,200+", label: "Indexed research articles" },
-            { value: "28 Days", label: "Median time to first decision" },
-            { value: "100% COPE", label: "FAIR data & ethical compliance" },
-          ].map((m) => (
+          {metrics.map((m) => (
             <div key={m.label} className="flex flex-col">
               <span className="font-serif text-2xl font-bold tabular-nums text-[var(--color-primary)]">{m.value}</span>
               <span className="text-sm text-[var(--color-on-surface-muted)]">{m.label}</span>
@@ -30,8 +70,8 @@ export default async function PublisherHomePage() {
         </div>
       </section>
 
-      <JournalsCarousel journals={journals} />
-      <ArticlesCarousel articles={articles} />
+      <JournalsCarousel journals={journals} title={content.homeJournalsTitle} subtitle={content.homeJournalsSubtitle} directoryLabel={content.homeJournalsDirectory} />
+      <ArticlesCarousel articles={articles} title={content.homeArticlesTitle} subtitle={content.homeArticlesSubtitle} searchLabel={content.homeArticlesSearch} emptyLabel={content.homeArticlesEmpty} />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
@@ -40,14 +80,12 @@ export default async function PublisherHomePage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)]">
                 <FileEdit className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">For Authors</h2>
-              <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">
-                Transparent double-blind peer review, 28-day median first decision, LaTeX and Word templates, and FAIR data-sharing support across all nine journals.
-              </p>
+              <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">{content.homeAuthorCardTitle}</h2>
+              <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">{content.homeAuthorCardBody}</p>
             </div>
             <div>
               <Button asChild>
-                <Link href="/for-authors">Author Guidelines</Link>
+                <Link href="/for-authors">{content.homeAuthorCardCta}</Link>
               </Button>
             </div>
           </div>
@@ -57,14 +95,12 @@ export default async function PublisherHomePage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-accent-container)] text-[var(--color-on-accent-container)]">
                 <Gavel className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">For Editors</h2>
-              <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">
-                COPE-aligned editorial governance, dedicated managing-editor support, automated similarity screening, and streamlined reviewer assignment tools.
-              </p>
+              <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">{content.homeEditorCardTitle}</h2>
+              <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">{content.homeEditorCardBody}</p>
             </div>
             <div>
               <Button asChild variant="outline">
-                <Link href="/for-editors">Editorial Resources</Link>
+                <Link href="/for-editors">{content.homeEditorCardCta}</Link>
               </Button>
             </div>
           </div>

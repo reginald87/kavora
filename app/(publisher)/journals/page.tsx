@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getJournalsForDirectory } from "@/lib/queries/journals";
 import { getPublicSpecialIssuesAcrossJournals } from "@/lib/queries/special-issues";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 import type { JournalDirectoryItem } from "@/lib/directory";
 import { FeaturedJournalsCarousel } from "@/components/publisher/featured-journals-carousel";
 import { JournalsDirectory } from "@/components/publisher/journals-directory";
@@ -12,9 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function JournalsDirectoryPage() {
-  const [journals, specialIssues] = await Promise.all([
+  const [journals, specialIssues, c] = await Promise.all([
     getJournalsForDirectory(),
     getPublicSpecialIssuesAcrossJournals(),
+    getSiteContentMap(),
   ]);
   const items: JournalDirectoryItem[] = journals.map((j) => ({
     slug: j.slug,
@@ -36,10 +38,10 @@ export default async function JournalsDirectoryPage() {
     <div className="mx-auto w-full max-w-7xl px-4 py-12 md:px-6 lg:px-8">
       <div className="mb-8 flex flex-col gap-2">
         <h1 className="font-serif text-[30px] font-bold leading-[38px] tracking-tight text-[var(--color-primary)] md:text-[44px] md:leading-[52px]">
-          Journals Directory
+          {c.journalsDirectoryTitle}
         </h1>
         <p className="max-w-prose text-base leading-7 text-[var(--color-on-surface-muted)]">
-          Explore journal profiles, current publication details, and editorial information managed by each journal team.
+          {c.journalsDirectoryIntro}
         </p>
       </div>
 
@@ -53,8 +55,11 @@ export default async function JournalsDirectoryPage() {
           submissionDeadline: item.submissionDeadline?.toISOString() ?? null,
           journal: item.journal,
         }))}
+        title={c.journalsCallsTitle}
+        subtitle={c.journalsCallsSubtitle}
+        emptyLabel={c.journalsCallsEmpty}
       />
-      <JournalsDirectory journals={items} />
+      <JournalsDirectory journals={items} labels={{ allSubjects: c.journalsFilterAllSubjects, allModels: c.journalsFilterAllModels, allFrequencies: c.journalsFilterAllFrequencies, showing: c.journalsShowingLabel, filters: c.journalsFiltersLabel, reset: c.journalsResetLabel, apply: c.journalsApplyFiltersLabel, submitPaper: c.journalsSubmitPaperLabel, visitJournal: c.journalsVisitJournalLabel, previous: c.journalsPreviousLabel, next: c.journalsNextLabel }} />
     </div>
   );
 }

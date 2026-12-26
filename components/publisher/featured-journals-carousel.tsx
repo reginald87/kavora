@@ -14,7 +14,7 @@ type PublicSpecialIssue = {
   journal: { slug: string; code: string; name: string; accentHex: string };
 };
 
-export function FeaturedJournalsCarousel({ specialIssues }: { specialIssues: PublicSpecialIssue[] }) {
+export function FeaturedJournalsCarousel({ specialIssues, title, subtitle, emptyLabel }: { specialIssues: PublicSpecialIssue[]; title: string; subtitle: string; emptyLabel: string }) {
   const perPage = 3;
   const pages = Math.max(1, Math.ceil(specialIssues.length / perPage));
   const [page, setPage] = useState(0);
@@ -25,8 +25,8 @@ export function FeaturedJournalsCarousel({ specialIssues }: { specialIssues: Pub
     <section aria-label="Special issue calls across the journal portfolio" className="mb-12">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div>
-          <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">Journal Calls &amp; Collections</h2>
-          <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">Current calls and published collections from journal editorial teams.</p>
+          <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">{title}</h2>
+          <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{subtitle}</p>
         </div>
         {pages > 1 && (
           <div className="flex shrink-0 items-center gap-2">
@@ -54,10 +54,10 @@ export function FeaturedJournalsCarousel({ specialIssues }: { specialIssues: Pub
                 <div className="flex flex-col gap-3 p-6">
                   <span className="w-fit rounded-[var(--radius-badge)] bg-[var(--color-primary-container)] px-2 py-1 text-xs font-semibold text-[var(--color-on-primary-container)]">
                     {item.status === "OPEN" ? "Open call" : item.status === "CLOSED" ? "Submissions closed" : "Published collection"}
-                    {item.submissionDeadline && ` · Deadline ${new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(item.submissionDeadline))}`}
+                    {item.submissionDeadline && ` - Deadline ${new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(item.submissionDeadline))}`}
                   </span>
                   <h3 className="font-serif text-xl font-semibold leading-7" style={{ color: item.journal.accentHex }}>{item.title}</h3>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-on-surface-muted)]">{item.journal.code} · {item.journal.name}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-on-surface-muted)]">{item.journal.code} - {item.journal.name}</p>
                   {item.summary && <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">{item.summary}</p>}
                 </div>
               </div>
@@ -71,7 +71,7 @@ export function FeaturedJournalsCarousel({ specialIssues }: { specialIssues: Pub
         </div>
       ) : (
         <p className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-6 text-sm text-[var(--color-on-surface-muted)]">
-          No calls or special collections are currently published.
+          {emptyLabel}
         </p>
       )}
     </section>
