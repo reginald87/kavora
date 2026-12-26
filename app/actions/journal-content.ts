@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auditedMutation } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { EmailConfigurationError, sendContactReplyEmail } from "@/lib/email";
 import { getSession } from "@/lib/auth";
 
 export type JournalContentActionState = { ok: boolean; message: string };
@@ -17,6 +18,12 @@ const publicMessageSchema = z.object({
   role: z.string().trim().max(80),
   subject: z.string().trim().min(3, "Enter a subject.").max(160),
   message: z.string().trim().min(10, "Enter a message of at least 10 characters.").max(8000),
+});
+
+const replySchema = z.object({
+  status: z.enum(["NEW", "READ", "RESOLVED"]),
+  replyMessage: z.string().trim().max(8000),
+  sendEmail: z.enum(["true", "false"]).optional(),
 });
 
 const specialIssueSchema = z.object({
@@ -271,26 +278,60 @@ export async function updateJournalContactMessageAction(
   formData: FormData,
 ): Promise<JournalContentActionState> {
   const session = await requireJournalAdministrator();
-  const status = String(formData.get("status") ?? "");
-  if (status !== "NEW" && status !== "READ" && status !== "RESOLVED") {
-    return { ok: false, message: "Choose a valid inbox status." };
+  const parsed = replySchema.safeParse({
+    status: String(formData.get("status") ?? ""),
+    replyMessage: String(formData.get("replyMessage") ?? ""),
+    sendEmail: String(formData.get("sendEmail") ?? "false"),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Choose a valid inbox status." };
   }
+  const { status, replyMessage } = parsed.data;
 
   const message = await db.journalContactMessage.findFirst({
     where: { id: messageId, journalId },
-    select: { id: true, subject: true },
+    select: { id: true, subject: true, email: true, name: true, message: true, journal: { select: { name: true, code: true } } },
   });
   if (!message) return { ok: false, message: "This contact message no longer exists." };
+  if (parsed.data.sendEmail === "true" && !replyMessage) {
+    return { ok: false, message: "Write a reply before sending email." };
+  }
+  const wantsEmail = parsed.data.sendEmail === "true" && replyMessage.length > 0;
+  if (wantsEmail) {
+    try {
+      await sendContactReplyEmail({
+        recipientEmail: message.email,
+        recipientName: message.name,
+        subject: `Re: ${message.subject}`,
+        originalSubject: message.subject,
+        originalMessage: message.message,
+        replyMessage,
+        senderName: session.name,
+        contextLabel: `${message.journal.name} (${message.journal.code})`,
+      });
+    } catch (error) {
+      const msg = error instanceof EmailConfigurationError ? error.message : "Reply email could not be sent. Check SMTP settings.";
+      return { ok: false, message: msg };
+    }
+  }
 
   await auditedMutation(
     (transaction) => transaction.journalContactMessage.update({
       where: { id: message.id },
-      data: { status, resolvedAt: status === "RESOLVED" ? new Date() : null },
+      data: {
+        status,
+        resolvedAt: status === "RESOLVED" ? new Date() : null,
+        replyMessage: replyMessage || null,
+        repliedAt: replyMessage ? new Date() : null,
+        repliedByName: replyMessage ? session.name : null,
+      },
     }),
     () => ({
       category: "Production",
-      action: "Journal Contact Message Updated",
-      description: `Marked "${message.subject}" as ${status.toLowerCase()}.`,
+      action: replyMessage ? "Journal Contact Message Replied" : "Journal Contact Message Updated",
+      description: replyMessage
+        ? `${wantsEmail ? "Emailed and saved reply" : "Saved reply"} for "${message.subject}" (${message.email}) and marked ${status.toLowerCase()}.`
+        : `Marked "${message.subject}" as ${status.toLowerCase()}.`,
       targetType: "JournalContactMessage",
       targetId: message.id,
       actorId: session.id,
@@ -298,5 +339,6 @@ export async function updateJournalContactMessageAction(
     }),
   );
   revalidatePath(`/cms/journals/${journalId}`);
-  return { ok: true, message: `Message marked ${status.toLowerCase()}.` };
+  revalidatePath("/cms/messages");
+  return { ok: true, message: wantsEmail ? "Reply emailed and saved." : (replyMessage ? "Reply saved and message updated." : `Message marked ${status.toLowerCase()}.`) };
 }

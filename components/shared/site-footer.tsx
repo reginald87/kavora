@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { getJournalBySlug, getJournals } from "@/lib/queries/journals";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 
 async function getCurrentYear() {
   "use cache";
@@ -18,21 +19,25 @@ const legalLinks = [
 ];
 
 export async function SiteFooter({ journalSlug }: { journalSlug?: string }) {
-  const [journals, journal] = await Promise.all([
+  const [journals, journal, siteContent] = await Promise.all([
     getJournals(),
     journalSlug ? getJournalBySlug(journalSlug) : Promise.resolve(null),
+    getSiteContentMap(),
   ]);
   const col1 = journals.slice(0, 5);
   const col2 = journals.slice(5);
+  const company = siteContent.footerCompany || "Kavora Scientific Publishing Ltd";
+  const slogan = siteContent.footerSlogan || "Where Rigorous Science Finds Its Voice.";
+  const location = siteContent.footerLocation || "London · Zurich · Boston";
 
   return (
     <footer className="mt-auto border-t border-[var(--color-outline-variant)] bg-[var(--color-primary)] text-[var(--color-on-primary)]">
       <div className="mx-auto max-w-7xl px-4 py-12 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 border-b border-white/20 pb-8 md:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col gap-2">
-            <span className="font-serif text-xl font-semibold text-[var(--color-on-primary)]">Kavora Scientific Publishing Ltd</span>
-            <p className="text-sm text-[var(--color-on-primary)]/80">Where Rigorous Science Finds Its Voice.</p>
-            <p className="mt-2 text-sm text-[var(--color-on-primary)]/70">London · Zurich · Boston</p>
+            <span className="font-serif text-xl font-semibold text-[var(--color-on-primary)]">{company}</span>
+            <p className="text-sm text-[var(--color-on-primary)]/80">{slogan}</p>
+            <p className="mt-2 text-sm text-[var(--color-on-primary)]/70">{location}</p>
           </div>
 
           <div className="flex flex-col gap-1">

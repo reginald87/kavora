@@ -20,7 +20,7 @@ type ReviewerInvitationEmail = {
 
 function requiredEnvironmentValue(name: string) {
   const value = process.env[name]?.trim();
-  if (!value) throw new EmailConfigurationError(`Configure ${name} in the server environment to send reviewer invitations.`);
+  if (!value) throw new EmailConfigurationError(`Configure ${name} in the server environment to send email.`);
   return value;
 }
 
@@ -32,6 +32,88 @@ function escapeHtml(value: string) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+
+type ContactReplyEmail = {
+  recipientEmail: string;
+  recipientName: string;
+  subject: string;
+  originalSubject: string;
+  originalMessage: string;
+  replyMessage: string;
+  senderName: string;
+  contextLabel: string;
+};
+
+function buildTransport(purpose: string) {
+  const host = requiredEnvironmentValue("SMTP_HOST");
+  const from = requiredEnvironmentValue("SMTP_FROM");
+  const portValue = process.env.SMTP_PORT?.trim() || "587";
+  const port = Number(portValue);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new EmailConfigurationError("SMTP_PORT must be an integer between 1 and 65535.");
+  }
+  const secureValue = process.env.SMTP_SECURE?.trim().toLowerCase();
+  if (secureValue && secureValue !== "true" && secureValue !== "false") {
+    throw new EmailConfigurationError('SMTP_SECURE must be "true" or "false".');
+  }
+  const secure = secureValue ? secureValue === "true" : port === 465;
+  const user = process.env.SMTP_USER?.trim();
+  const password = process.env.SMTP_PASSWORD;
+  if (Boolean(user) !== Boolean(password)) {
+    throw new EmailConfigurationError("Set both SMTP_USER and SMTP_PASSWORD, or leave both empty for an unauthenticated relay.");
+  }
+  const transport = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    requireTLS: process.env.NODE_ENV === "production" && !secure,
+    auth: user && password ? { user, pass: password } : undefined,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+  return { transport, from, purpose };
+}
+
+export async function sendContactReplyEmail(input: ContactReplyEmail) {
+  const { transport, from } = buildTransport("send contact replies");
+  const text = [
+    `Hello ${input.recipientName},`,
+    "",
+    input.replyMessage,
+    "",
+    `From: ${input.senderName}`,
+    `${input.contextLabel}`,
+    "",
+    `Original subject: ${input.originalSubject}`,
+    "Original message:",
+    input.originalMessage,
+  ].join("\n");
+  const html = `
+    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1a1a1a">
+      <p>Hello ${escapeHtml(input.recipientName)},</p>
+      <p style="white-space:pre-wrap">${escapeHtml(input.replyMessage)}</p>
+      <p><strong>From:</strong> ${escapeHtml(input.senderName)}<br>${escapeHtml(input.contextLabel)}</p>
+      <hr style="border:none;border-top:1px solid #ddd;margin:16px 0" />
+      <p style="font-size:12px;color:#555"><strong>Original subject:</strong> ${escapeHtml(input.originalSubject)}</p>
+      <p style="font-size:12px;color:#555;white-space:pre-wrap">${escapeHtml(input.originalMessage)}</p>
+    </div>`;
+  try {
+    const result = await transport.sendMail({
+      from,
+      to: input.recipientEmail,
+      replyTo: process.env.SMTP_REPLY_TO?.trim() || undefined,
+      subject: input.subject,
+      text,
+      html,
+    });
+    const accepted = result.accepted.some((address) => address.toLowerCase() === input.recipientEmail.toLowerCase());
+    if (!accepted) throw new Error("SMTP server did not accept the recipient.");
+  } finally {
+    transport.close();
+  }
+}
+
 
 export async function sendReviewerInvitationEmail({
   recipientEmail,

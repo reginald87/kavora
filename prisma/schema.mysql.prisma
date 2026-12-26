@@ -224,20 +224,40 @@ model SpecialIssueGuestEditor {
 }
 
 model JournalContactMessage {
-  id         String    @id @default(cuid())
-  journalId  String
-  name       String
-  email      String
-  role       String?
-  subject    String
-  message    String    @db.Text
-  status     String    @default("NEW")
-  createdAt  DateTime  @default(now())
-  resolvedAt DateTime?
+  id            String    @id @default(cuid())
+  journalId     String
+  name          String
+  email         String
+  role          String?
+  subject       String
+  message       String    @db.Text
+  status        String    @default("NEW")
+  replyMessage  String?   @db.Text
+  repliedAt     DateTime?
+  repliedByName String?
+  createdAt     DateTime  @default(now())
+  resolvedAt    DateTime?
 
   journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
 
   @@index([journalId, status, createdAt])
+}
+
+model PublisherContactMessage {
+  id            String    @id @default(cuid())
+  name          String
+  email         String
+  subject       String
+  category      String?
+  message       String    @db.Text
+  status        String    @default("NEW")
+  replyMessage  String?   @db.Text
+  repliedAt     DateTime?
+  repliedByName String?
+  createdAt     DateTime  @default(now())
+  resolvedAt    DateTime?
+
+  @@index([status, createdAt])
 }
 
 model ArticleAuthor {

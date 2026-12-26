@@ -1,23 +1,26 @@
 import Link from "next/link";
 import { Search, User } from "lucide-react";
 import { getJournals } from "@/lib/queries/journals";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 import { Button } from "@/components/ui/button";
 import { JournalSwitcher } from "@/components/publisher/journal-switcher";
 import { MobileNav } from "@/components/publisher/mobile-nav";
 
 export async function SiteHeader() {
-  const journals = await getJournals();
+  const [journals, siteContent] = await Promise.all([getJournals(), getSiteContentMap()]);
   const journalLinks = journals.map((j) => ({ slug: j.slug, name: j.name, accentHex: j.accentHex }));
+  const portalTitle = siteContent.headerTitle || "Kavora ScienceDirect Portal";
+  const portalDescription = siteContent.headerDescription || "All 9 Peer-Reviewed Journals";
 
   return (
     <>
       <div className="border-b border-white/15 bg-[var(--color-primary)] text-[var(--color-on-primary)]">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-4 px-4 text-xs font-semibold md:px-6 lg:px-8">
           <div className="flex items-center gap-4">
-            <span className="text-[var(--color-on-primary)]/90">Kavora ScienceDirect Portal</span>
+            <span className="text-[var(--color-on-primary)]/90">{portalTitle}</span>
             <span className="hidden text-[var(--color-on-primary)]/40 sm:inline" aria-hidden="true">|</span>
             <Link href="/journals" className="hidden text-[var(--color-on-primary)]/85 hover:text-[var(--color-on-primary)] hover:underline sm:inline">
-              All 9 Peer-Reviewed Journals
+              {portalDescription}
             </Link>
           </div>
           <div className="flex items-center gap-4">

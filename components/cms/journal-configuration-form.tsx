@@ -111,7 +111,7 @@ export function JournalConfigurationForm({
   });
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} encType="multipart/form-data" className="space-y-6">
       <div className="flex justify-end">
         <SaveButton pending={pending} />
       </div>
@@ -169,11 +169,15 @@ export function JournalConfigurationForm({
                   Tagline
                   <input name="tagline" maxLength={300} defaultValue={journal.tagline ?? ""} className={inputClass} />
                 </label>
-                <label className="text-sm font-semibold sm:col-span-2">
-                  Cover image URL or site path
-                  <input name="coverImageUrl" maxLength={1000} defaultValue={journal.coverImageUrl ?? ""} placeholder="https://… or /images/journal-cover.webp" className={inputClass} />
-                  <span className="mt-1 block text-xs font-normal text-[var(--color-on-surface-muted)]">Optional image used in the public journal cover preview.</span>
-                </label>
+                                <div className="text-sm font-semibold sm:col-span-2">
+                  <label htmlFor="coverImageUrl" className="block">Cover image URL or site path</label>
+                  <input id="coverImageUrl" name="coverImageUrl" maxLength={1000} defaultValue={journal.coverImageUrl ?? ""} placeholder="https://... or /uploads/journal-covers/..." className={inputClass} />
+                  <label className="mt-3 block text-xs font-semibold text-[var(--color-on-surface)]">
+                    Or upload cover image
+                    <input name="coverImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="mt-1 block w-full text-sm font-normal text-[var(--color-on-surface-muted)] file:mr-3 file:rounded-[var(--radius-button)] file:border file:border-[var(--color-outline-variant)] file:bg-[var(--color-surface)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[var(--color-primary)]" />
+                  </label>
+                  <span className="mt-1 block text-xs font-normal text-[var(--color-on-surface-muted)]">Upload JPG/PNG/WEBP/GIF (max 5 MB), or paste a URL/path. Uploaded file takes priority.</span>
+                </div>
                 <label className="text-sm font-semibold sm:col-span-2">
                   Editor-in-Chief
                   <select name="editorId" defaultValue={journal.editorId ?? ""} className={`${inputClass} font-normal`}>

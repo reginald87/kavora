@@ -8,6 +8,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { auditedMutation, type AuditEventInput } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { saveJournalCoverUpload } from "@/lib/upload";
 import { JOURNAL_ACCENTS_BY_SLUG, type JournalSlug } from "@/lib/constants";
 import { hashPassword } from "@/lib/password";
 
@@ -270,8 +271,10 @@ export async function logSubmissionAction(
     }),
   );
 
+  updateTag("articles");
   revalidatePath("/cms/manuscripts");
   revalidatePath("/cms");
+  revalidatePath("/");
   return { ok: true, message: "Submission logged." };
 }
 
@@ -654,6 +657,18 @@ export async function updateJournalAction(
 ): Promise<JournalActionState> {
   const session = await requireJournalAdministrator();
 
+  const coverUpload = formData.get("coverImageFile");
+  let uploadedCoverUrl: string | null = null;
+  if (coverUpload instanceof File && coverUpload.size > 0) {
+    const saved = await saveJournalCoverUpload(coverUpload);
+    if (!saved) {
+      // no file
+    } else if ("error" in saved) {
+      return { ok: false, message: saved.error };
+    } else {
+      uploadedCoverUrl = saved.url;
+    }
+  }
   const parsed = journalUpdateSchema.safeParse({
     name: String(formData.get("name") ?? ""),
     issn: String(formData.get("issn") ?? ""),
@@ -682,7 +697,7 @@ export async function updateJournalAction(
     contactIntroduction: String(formData.get("contactIntroduction") ?? ""),
     editorialContactDescription: String(formData.get("editorialContactDescription") ?? ""),
     productionContactDescription: String(formData.get("productionContactDescription") ?? ""),
-    coverImageUrl: String(formData.get("coverImageUrl") ?? ""),
+    coverImageUrl: uploadedCoverUrl ?? String(formData.get("coverImageUrl") ?? ""),
     homeFeaturedHeading: String(formData.get("homeFeaturedHeading") ?? ""),
     homeFeaturedSubtitle: String(formData.get("homeFeaturedSubtitle") ?? ""),
     homeSpecialIssuesHeading: String(formData.get("homeSpecialIssuesHeading") ?? ""),
@@ -807,14 +822,29 @@ export async function updateJournalAction(
   updateTag("journal-metrics");
   updateTag("journal-indexing");
   updateTag("journal-research-areas");
-  revalidatePath(`/${(await db.journal.findUniqueOrThrow({ where: { id: journalId }, select: { slug: true } })).slug}`);
+  updateTag("journals");
+  updateTag("articles");
+  const savedJournal = await db.journal.findUniqueOrThrow({ where: { id: journalId }, select: { slug: true } });
+  revalidatePath(`/${savedJournal.slug}`);
+  revalidatePath(`/${savedJournal.slug}/about`);
+  revalidatePath(`/${savedJournal.slug}/for-authors`);
+  revalidatePath(`/${savedJournal.slug}/for-reviewers`);
+  revalidatePath(`/${savedJournal.slug}/editorial-board`);
+  revalidatePath(`/${savedJournal.slug}/contact`);
+  revalidatePath(`/${savedJournal.slug}/archives`);
+  revalidatePath(`/${savedJournal.slug}/current-issue`);
+  revalidatePath(`/${savedJournal.slug}/special-issues`);
+  revalidatePath("/journals");
+  revalidatePath("/");
   return { ok: true, message: "Journal configuration saved." };
 }
 
 function revalidateJournalIssues(journalId: string) {
   updateTag("issues");
+  updateTag("articles");
   revalidatePath(`/cms/journals/${journalId}`);
   revalidatePath("/cms/journals");
+  revalidatePath("/cms/manuscripts");
 }
 
 export async function createJournalIssueAction(
@@ -919,7 +949,14 @@ export async function updateJournalIssueStatusAction(
     }),
   );
 
+  const issueJournal = await db.journal.findUnique({ where: { id: journalId }, select: { slug: true } });
   revalidateJournalIssues(journalId);
+  updateTag("articles");
+  if (issueJournal) {
+    revalidatePath(`/${issueJournal.slug}`);
+    revalidatePath(`/${issueJournal.slug}/archives`);
+    revalidatePath(`/${issueJournal.slug}/current-issue`);
+  }
   return { ok: true, message: status === "PUBLISHED" ? "Issue published." : "Issue returned to draft." };
 }
 
@@ -964,7 +1001,11 @@ export async function assignArticleToJournalIssueAction(
       actorName: session.name,
     }),
   );
+  const j = await db.journal.findUnique({ where: { id: journalId }, select: { slug: true } });
   revalidateJournalIssues(journalId);
+  updateTag("articles");
+  if (j) { revalidatePath(`/${j.slug}`); revalidatePath(`/${j.slug}/archives`); revalidatePath(`/${j.slug}/current-issue`); }
+  revalidatePath(`/article/${article.id}`);
   return { ok: true, message: "Article assigned to issue." };
 }
 
@@ -1010,7 +1051,11 @@ export async function removeArticleFromJournalIssueAction(
       actorName: session.name,
     }),
   );
+  const j = await db.journal.findUnique({ where: { id: journalId }, select: { slug: true } });
   revalidateJournalIssues(journalId);
+  updateTag("articles");
+  if (j) { revalidatePath(`/${j.slug}`); revalidatePath(`/${j.slug}/archives`); revalidatePath(`/${j.slug}/current-issue`); }
+  revalidatePath(`/article/${article.id}`);
   return { ok: true, message: "Article removed from issue." };
 }
 
@@ -1064,11 +1109,15 @@ export async function approveArticleForProductionAction(
   );
   if (!updated) return { ok: false, message: "The manuscript status changed. Refresh and try again." };
 
+  updateTag("articles");
+  const j = await db.journal.findUnique({ where: { id: article.journalId }, select: { slug: true } });
   revalidatePath(`/cms/manuscripts/${article.id}`);
   revalidatePath("/cms/manuscripts");
   revalidatePath("/cms");
   revalidatePath("/cms/apc-billing");
   revalidatePath(`/cms/journals/${article.journalId}`);
+  revalidatePath(`/article/${article.id}`);
+  if (j) { revalidatePath(`/${j.slug}`); revalidatePath(`/${j.slug}/archives`); revalidatePath(`/${j.slug}/current-issue`); }
   return { ok: true, message: "Manuscript approved for production." };
 }
 
@@ -1332,6 +1381,7 @@ export async function updateSiteContentAction(
     }),
   );
 
+  updateTag("site-content");
   revalidatePath("/");
   revalidatePath("/for-authors");
   revalidatePath("/for-editors");
@@ -1491,6 +1541,9 @@ export async function updateArticleAction(
   );
   if (!updated) return { ok: false, message: "The manuscript status changed. Refresh and try again." };
 
+  updateTag("articles");
+  updateTag("issues");
+  updateTag("journals");
   // Revalidate caches/paths so UI reflects the update
   revalidatePath(`/cms/manuscripts/${dbArticle.id}`);
   revalidatePath("/cms/manuscripts");
@@ -1499,10 +1552,13 @@ export async function updateArticleAction(
   revalidatePath("/cms/apc-billing");
   // Public paths so the updated article appears immediately on the portal
   revalidatePath(`/article/${dbArticle.id}`);
+  revalidatePath(`/${dbArticle.journal.slug}`);
   revalidatePath(`/${dbArticle.journal.slug}/about`);
   revalidatePath(`/${dbArticle.journal.slug}/archives`);
   revalidatePath(`/${dbArticle.journal.slug}/current-issue`);
   revalidatePath(`/${dbArticle.journal.slug}/special-issues`);
+  revalidatePath("/search");
+  revalidatePath("/");
 
   return { ok: true, message: "Article updated successfully." };
 }

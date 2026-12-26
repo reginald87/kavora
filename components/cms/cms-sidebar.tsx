@@ -7,13 +7,14 @@ import {
   CreditCard,
   FileText,
   Globe,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Users,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 
-export type CmsSection = "overview" | "manuscripts" | "journals" | "content" | "users" | "billing" | "audit";
+export type CmsSection = "overview" | "manuscripts" | "journals" | "content" | "messages" | "users" | "billing" | "audit";
 
 const linkClass =
   "flex shrink-0 items-center gap-2 rounded-[var(--radius-button)] px-4 py-2 text-sm font-semibold hover:bg-[var(--color-primary-hover)]";
@@ -58,6 +59,11 @@ export function CmsSidebar({
             {canManageUsers && (
               <Link href="/cms/content" aria-current={active === "content" ? "page" : undefined} className={`${linkClass} ${active === "content" ? "border-l-2 border-[var(--color-accent)] bg-[var(--color-primary-hover)]" : ""}`}>
                 <Globe className={`h-5 w-5 ${active === "content" ? "text-[var(--color-accent)]" : ""}`} /> Publisher pages
+              </Link>
+            )}
+            {canManageUsers && (
+              <Link href="/cms/messages" aria-current={active === "messages" ? "page" : undefined} className={`${linkClass} ${active === "messages" ? "border-l-2 border-[var(--color-accent)] bg-[var(--color-primary-hover)]" : ""}`}>
+                <Inbox className={`h-5 w-5 ${active === "messages" ? "text-[var(--color-accent)]" : ""}`} /> Contact messages
               </Link>
             )}
             <Link href="/cms/journals" aria-current={active === "journals" ? "page" : undefined} className={`${linkClass} ${active === "journals" ? "border-l-2 border-[var(--color-accent)] bg-[var(--color-primary-hover)]" : ""}`}>
