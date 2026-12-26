@@ -1,0 +1,379 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  role         String   @default("AUTHOR") // AUTHOR | REVIEWER | EDITOR | ADMIN | SUPER_ADMIN
+  passwordHash String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  articles                Article[]            @relation("ArticleCorrespondingAuthor")
+  editorJournals          Journal[]            @relation("JournalEditor")
+  createdInvoices         Invoice[]            @relation("InvoiceCreator")
+  recordedPayments        Invoice[]            @relation("InvoicePaymentRecorder")
+  journalBoardMemberships JournalBoardMember[] @relation("JournalBoardMemberUser")
+  reviewerAssignments     ReviewerAssignment[] @relation("ReviewerAssignmentUser")
+}
+
+model Journal {
+  id                           String   @id @default(cuid())
+  slug                         String   @unique
+  code                         String   @unique
+  name                         String
+  shortName                    String?
+  discipline                   String?
+  tagline                      String?
+  description                  String?  @db.Text
+  coverImageUrl                String?
+  issn                         String?
+  frequency                    String?
+  accessModel                  String?
+  apcAmountCents               Int?
+  citeScore                    String?
+  impactFactor                 String?
+  accentHex                    String
+  sortOrder                    Int      @default(0)
+  aboutAims                    String?  @db.Text
+  aboutScope                   String?  @db.Text
+  editorialPolicy              String?  @db.Text
+  peerReviewPolicy             String?  @db.Text
+  ethicsPolicy                 String?  @db.Text
+  copyrightPolicy              String?  @db.Text
+  licensePolicy                String?  @db.Text
+  waiverPolicy                 String?  @db.Text
+  dataAvailabilityPolicy       String?  @db.Text
+  authorGuidelines             String?  @db.Text
+  reviewerGuidelines           String?  @db.Text
+  editorialEmail               String?
+  productionEmail              String?
+  contactPhone                 String?
+  contactAddress               String?  @db.Text
+  contactResponseTime          String?
+  contactIntroduction          String?  @db.Text
+  editorialContactDescription  String?  @db.Text
+  productionContactDescription String?  @db.Text
+  homeFeaturedHeading          String?
+  homeFeaturedSubtitle         String?  @db.Text
+  homeSpecialIssuesHeading     String?
+  homeSpecialIssuesSubtitle    String?  @db.Text
+  homeContactSubtitle          String?  @db.Text
+  homeManagingEditorName       String?
+  homeSubmissionPrompt         String?  @db.Text
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  editorId String?
+  editor   User?   @relation("JournalEditor", fields: [editorId], references: [id])
+
+  issues           Issue[]
+  articles         Article[]
+  editorialBoard   JournalBoardMember[]
+  metrics          JournalMetric[]
+  indexingServices JournalIndexingService[]
+  researchAreas    JournalResearchArea[]
+  specialIssues    JournalSpecialIssue[]
+  contactMessages  JournalContactMessage[]
+}
+
+model Issue {
+  id          String    @id @default(cuid())
+  journalId   String
+  volume      Int
+  number      Int
+  year        Int
+  title       String?
+  status      String    @default("DRAFT")
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  journal       Journal               @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  articles      Article[]
+  specialIssues JournalSpecialIssue[]
+
+  @@unique([journalId, volume, number])
+}
+
+model Article {
+  id                    String    @id @default(cuid())
+  journalId             String
+  issueId               String?
+  title                 String
+  abstract              String    @db.Text
+  articleType           String    @default("RESEARCH")
+  status                String    @default("DRAFT") // DRAFT | SUBMITTED | UNDER_REVIEW | ACCEPTED | READY_FOR_PRODUCTION | PUBLISHED
+  doi                   String?
+  pages                 String?
+  keywords              String    @default("[]") @db.Text
+  authors               String    @default("[]") @db.Text
+  pdfUrl                String?
+  pdfFileName           String?
+  pdfSizeBytes          Int?
+  dataRepositoryUrl     String?
+  ethicsConfirmedAt     DateTime?
+  publishedAt           DateTime?
+  submittedAt           DateTime?
+  isHomepageFeatured    Boolean   @default(false)
+  homepageSortOrder     Int       @default(0)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  correspondingAuthorId String?
+  correspondingAuthor   User?     @relation("ArticleCorrespondingAuthor", fields: [correspondingAuthorId], references: [id])
+
+  journal             Journal              @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  issue               Issue?               @relation(fields: [issueId], references: [id])
+  authorDetails       ArticleAuthor[]
+  invoices            Invoice[]
+  reviewerAssignments ReviewerAssignment[]
+
+  @@index([journalId])
+  @@index([issueId])
+  @@index([status])
+}
+
+model JournalMetric {
+  id        String   @id @default(cuid())
+  journalId String
+  label     String
+  value     String
+  source    String?  @db.Text
+  asOf      String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@index([journalId, sortOrder])
+}
+
+model JournalIndexingService {
+  id        String   @id @default(cuid())
+  journalId String
+  name      String
+  url       String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@index([journalId, sortOrder])
+}
+
+model JournalResearchArea {
+  id          String   @id @default(cuid())
+  journalId   String
+  title       String
+  description String?  @db.Text
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@index([journalId, sortOrder])
+}
+
+model JournalSpecialIssue {
+  id                     String    @id @default(cuid())
+  journalId              String
+  issueId                String?
+  slug                   String
+  title                  String
+  summary                String?   @db.Text
+  description            String?   @db.Text
+  submissionInstructions String?   @db.Text
+  status                 String    @default("DRAFT")
+  submissionDeadline     DateTime?
+  publishedAt            DateTime?
+  sortOrder              Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  journal      Journal                   @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  issue        Issue?                    @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  guestEditors SpecialIssueGuestEditor[]
+
+  @@unique([journalId, slug])
+  @@index([journalId, status, sortOrder])
+}
+
+model SpecialIssueGuestEditor {
+  id             String   @id @default(cuid())
+  specialIssueId String
+  name           String
+  institution    String?
+  biography      String?  @db.Text
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  specialIssue JournalSpecialIssue @relation(fields: [specialIssueId], references: [id], onDelete: Cascade)
+
+  @@index([specialIssueId, sortOrder])
+}
+
+model JournalContactMessage {
+  id         String    @id @default(cuid())
+  journalId  String
+  name       String
+  email      String
+  role       String?
+  subject    String
+  message    String    @db.Text
+  status     String    @default("NEW")
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@index([journalId, status, createdAt])
+}
+
+model ArticleAuthor {
+  id              String  @id @default(cuid())
+  articleId       String
+  displayOrder    Int
+  name            String
+  email           String?
+  affiliation     String?
+  orcid           String?
+  isCorresponding Boolean @default(false)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, displayOrder])
+  @@index([articleId])
+}
+
+model JournalBoardMember {
+  id          String   @id @default(cuid())
+  journalId   String
+  userId      String?
+  name        String
+  email       String?
+  role        String
+  institution String?
+  orcid       String?
+  biography   String?  @db.Text
+  isPublic    Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  journal             Journal              @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  user                User?                @relation("JournalBoardMemberUser", fields: [userId], references: [id], onDelete: SetNull)
+  reviewerAssignments ReviewerAssignment[]
+
+  @@unique([journalId, userId])
+  @@index([journalId, role, isActive])
+  @@index([userId])
+}
+
+model ReviewerAssignment {
+  id                    String    @id @default(cuid())
+  articleId             String
+  reviewerMemberId      String
+  reviewerUserId        String?
+  assignedById          String?
+  status                String    @default("INVITED")
+  dueAt                 DateTime
+  invitedAt             DateTime  @default(now())
+  invitationEmailStatus String    @default("NOT_SENT")
+  invitationEmailSentAt DateTime?
+  respondedAt           DateTime?
+  submittedAt           DateTime?
+  recommendation        String?
+  commentsToAuthor      String?   @db.Text
+  confidentialComments  String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  article      Article            @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  reviewer     JournalBoardMember @relation(fields: [reviewerMemberId], references: [id], onDelete: Restrict)
+  reviewerUser User?              @relation("ReviewerAssignmentUser", fields: [reviewerUserId], references: [id], onDelete: SetNull)
+
+  @@unique([articleId, reviewerMemberId])
+  @@index([reviewerUserId, status])
+  @@index([articleId, status])
+  @@index([dueAt, status])
+}
+
+model Invoice {
+  id                String    @id @default(cuid())
+  invoiceNumber     String    @unique
+  articleId         String?
+  articleTitle      String
+  journalCode       String
+  payerName         String
+  payerEmail        String?
+  institutionName   String?
+  baseAmountCents   Int
+  waiverAmountCents Int       @default(0)
+  waiverPercent     Int       @default(0)
+  waiverReason      String?   @db.Text
+  netAmountCents    Int
+  currency          String    @default("USD")
+  status            String    @default("PENDING")
+  issuedAt          DateTime  @default(now())
+  dueAt             DateTime
+  paidAt            DateTime?
+  paymentReference  String?
+  paidById          String?
+  notes             String?   @db.Text
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  createdBy User?    @relation("InvoiceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  paidBy    User?    @relation("InvoicePaymentRecorder", fields: [paidById], references: [id], onDelete: SetNull)
+
+  @@index([status, dueAt])
+  @@index([articleId])
+  @@index([createdAt])
+}
+
+model AuditChain {
+  id       String @id
+  sequence Int    @default(0)
+  headHash String @default("GENESIS")
+}
+
+model AuditEvent {
+  id           String   @id @default(cuid())
+  sequence     Int      @unique
+  occurredAt   DateTime @default(now())
+  category     String
+  action       String
+  description  String
+  targetType   String
+  targetId     String?
+  doi          String?
+  actorId      String?
+  actorName    String
+  sourceIp     String?
+  previousHash String
+  eventHash    String   @unique
+
+  @@index([category, occurredAt])
+  @@index([targetType, targetId])
+  @@index([doi])
+}
+
+model SiteContent {
+  key    String   @id @unique
+  value  String?
+  updatedAt DateTime @default(now())
+}

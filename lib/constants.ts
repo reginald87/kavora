@@ -1,0 +1,27 @@
+export const JOURNAL_ACCENTS = {
+  JERDL: "#2E6F95",
+  KJMR: "#6B4E9B",
+  JNPTS: "#2F7D5B",
+  JEBLS: "#B03A5B",
+  JCSAI: "#1F6F8B",
+  JBMES: "#A8641A",
+  KJSSHD: "#7A3E65",
+  APES: "#3A6B35",
+  AAFSRI: "#8A6D1F",
+} as const;
+
+export const JOURNAL_ACCENTS_BY_SLUG = {
+  jerdl: JOURNAL_ACCENTS.JERDL,
+  kjmr: JOURNAL_ACCENTS.KJMR,
+  jnpts: JOURNAL_ACCENTS.JNPTS,
+  jebls: JOURNAL_ACCENTS.JEBLS,
+  jcsai: JOURNAL_ACCENTS.JCSAI,
+  jbmes: JOURNAL_ACCENTS.JBMES,
+  kjsshd: JOURNAL_ACCENTS.KJSSHD,
+  apes: JOURNAL_ACCENTS.APES,
+  aafsri: JOURNAL_ACCENTS.AAFSRI,
+} as const;
+
+export type JournalSlug = keyof typeof JOURNAL_ACCENTS_BY_SLUG;
+
+export const JOURNAL_SLUGS = Object.keys(JOURNAL_ACCENTS_BY_SLUG) as JournalSlug[];
