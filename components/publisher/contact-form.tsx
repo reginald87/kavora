@@ -8,6 +8,8 @@ type ContactFormProps = {
   journals: { name: string }[];
   labels: {
     name: string; email: string; role: string; journal: string; subject: string; message: string; attachment: string; consent: string; privacy: string; submit: string; directEmail: string; successTitle: string; successBody: string; sendAnother: string;
+    required: string; referenceLabel: string; generalOption: string;
+    roleReader: string; roleAuthor: string; roleReviewer: string; roleEditor: string; roleOther: string;
   };
 };
 
@@ -21,12 +23,12 @@ export function ContactForm({ journals, labels }: ContactFormProps) {
     const form = e.currentTarget;
     const data = new FormData(form);
     const nextErrors: Record<string, string> = {};
-    if (!String(data.get("name") ?? "").trim()) nextErrors.name = "Required";
+    if (!String(data.get("name") ?? "").trim()) nextErrors.name = labels.required;
     const email = String(data.get("email") ?? "").trim();
-    if (!email || !email.includes("@")) nextErrors.email = "Required";
-    if (!String(data.get("subject") ?? "").trim()) nextErrors.subject = "Required";
-    if (!String(data.get("message") ?? "").trim()) nextErrors.message = "Required";
-    if (!data.get("consent")) nextErrors.consent = "Required";
+    if (!email || !email.includes("@")) nextErrors.email = labels.required;
+    if (!String(data.get("subject") ?? "").trim()) nextErrors.subject = labels.required;
+    if (!String(data.get("message") ?? "").trim()) nextErrors.message = labels.required;
+    if (!data.get("consent")) nextErrors.consent = labels.required;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length === 0) {
       setReference(`KAV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
@@ -40,7 +42,7 @@ export function ContactForm({ journals, labels }: ContactFormProps) {
     return (
       <div role="status" className="mb-8 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--color-success)]/30 bg-[var(--color-success-container)] p-6 text-[var(--color-on-success-container)]">
         <div className="flex items-center gap-2"><CheckCircle2 className="h-6 w-6" aria-hidden="true" /><h3 className="font-serif text-xl font-semibold">{labels.successTitle}</h3></div>
-        <p className="text-sm">Reference: <span className="font-mono text-xs font-medium tabular-nums">{reference}</span></p>
+        <p className="text-sm">{labels.referenceLabel}: <span className="font-mono text-xs font-medium tabular-nums">{reference}</span></p>
         <p className="text-sm">{labels.successBody}</p>
         <button type="button" onClick={handleReset} className="mt-1 self-start rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]">{labels.sendAnother}</button>
       </div>
@@ -54,8 +56,8 @@ export function ContactForm({ journals, labels }: ContactFormProps) {
         <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.email}</span><input name="email" type="email" required className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20" />{errors.email && <span role="alert" className="text-sm text-[var(--color-error)]">{errors.email}</span>}</label>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.role}</span><select name="role" className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"><option value="Reader">Reader</option><option value="Author">Author</option><option value="Reviewer">Reviewer</option><option value="Editor">Editor</option><option value="Other">Other</option></select></label>
-        <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.journal}</span><select name="journal" className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"><option value="General / Publisher">General / Publisher</option>{journals.map((j) => (<option key={j.name} value={j.name}>{j.name}</option>))}</select></label>
+        <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.role}</span><select name="role" className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"><option value="Reader">{labels.roleReader}</option><option value="Author">{labels.roleAuthor}</option><option value="Reviewer">{labels.roleReviewer}</option><option value="Editor">{labels.roleEditor}</option><option value="Other">{labels.roleOther}</option></select></label>
+        <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.journal}</span><select name="journal" className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"><option value="General / Publisher">{labels.generalOption}</option>{journals.map((j) => (<option key={j.name} value={j.name}>{j.name}</option>))}</select></label>
       </div>
       <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.subject}</span><input name="subject" type="text" required className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20" />{errors.subject && <span role="alert" className="text-sm text-[var(--color-error)]">{errors.subject}</span>}</label>
       <label className="flex flex-col gap-1"><span className="text-sm font-semibold text-[var(--color-on-surface)]">{labels.message}</span><textarea name="message" rows={4} required className="w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-4 py-2 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20" />{errors.message && <span role="alert" className="text-sm text-[var(--color-error)]">{errors.message}</span>}</label>

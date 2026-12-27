@@ -30,8 +30,8 @@ export async function SiteHeader() {
       <header className="sticky top-0 z-40 border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-card)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <MobileNav journals={journalLinks} labels={{ menu: "Menu", directory: c.journalsDirectoryTitle, search: c.searchTitle, authors: c.headerForAuthors, editors: c.headerForEditors, contact: c.headerContact, account: c.headerAccount, allJournals: c.footerJournals }} />
-            <Link href="/" className="flex items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]" aria-label="Kavora Scientific Publishing home">
+            <MobileNav journals={journalLinks} labels={{ menu: c.headerMenu, directory: c.journalsDirectoryTitle, search: c.searchTitle, authors: c.headerForAuthors, editors: c.headerForEditors, contact: c.headerContact, account: c.headerAccount, allJournals: c.footerJournals, openMenu: c.headerOpenMenu, closeMenu: c.headerCloseMenu, navLabel: c.headerMobileNav }} />
+            <Link href="/" className="flex items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]" aria-label={c.headerTitle}>
               <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true" className="shrink-0">
                 <rect width="32" height="32" rx="6" fill="#1B3A5C" />
                 <path d="M9 8H13V24H9V8Z" fill="#FFFFFF" />
@@ -39,7 +39,7 @@ export async function SiteHeader() {
               </svg>
               <div className="flex flex-col">
                 <span className="font-serif text-xl font-bold leading-none text-[var(--color-primary)]">Kavora</span>
-                <span className="hidden text-xs font-semibold text-[var(--color-on-surface-muted)] sm:block">Scientific Publishing</span>
+                <span className="hidden text-xs font-semibold text-[var(--color-on-surface-muted)] sm:block">{c.headerDescription}</span>
               </div>
             </Link>
           </div>

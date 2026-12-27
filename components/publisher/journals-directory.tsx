@@ -12,7 +12,7 @@ const PAGE_SIZE = 9;
 
 const selectClasses = "h-10 w-full rounded-[var(--radius-button)] border border-[var(--color-outline)] bg-[var(--color-surface-card)] px-3 text-sm text-[var(--color-on-surface)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20";
 
-export function JournalsDirectory({ journals, labels }: { journals: JournalDirectoryItem[]; labels: { allSubjects: string; allModels: string; allFrequencies: string; showing: string; filters: string; reset: string; apply: string; submitPaper: string; visitJournal: string; previous: string; next: string } }) {
+export function JournalsDirectory({ journals, labels }: { journals: JournalDirectoryItem[]; labels: { allSubjects: string; allModels: string; allFrequencies: string; showing: string; filters: string; reset: string; apply: string; submitPaper: string; visitJournal: string; previous: string; next: string; subjectArea: string; accessModel: string; frequency: string; editorInChief: string; indexedIn: string } }) {
   const [filters, setFilters] = useState<Filters>(ALL);
   const [draft, setDraft] = useState<Filters>(ALL);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -47,19 +47,19 @@ export function JournalsDirectory({ journals, labels }: { journals: JournalDirec
         </div>
 
         <div className="hidden grid-cols-1 items-end gap-4 md:grid md:grid-cols-4">
-          <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">Subject Area</span>
+          <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">{labels.subjectArea}</span>
             <select value={filters.subject} onChange={(e) => update({ ...filters, subject: e.target.value })} className={selectClasses}>
               <option value="all">{labels.allSubjects}</option>
               {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">Access Model</span>
+          <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">{labels.accessModel}</span>
             <select value={filters.access} onChange={(e) => update({ ...filters, access: e.target.value })} className={selectClasses}>
               <option value="all">{labels.allModels}</option>
               {accessModels.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">Frequency</span>
+          <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">{labels.frequency}</span>
             <select value={filters.frequency} onChange={(e) => update({ ...filters, frequency: e.target.value })} className={selectClasses}>
               <option value="all">{labels.allFrequencies}</option>
               {frequencies.map((f) => <option key={f} value={f}>{f}</option>)}
@@ -76,19 +76,19 @@ export function JournalsDirectory({ journals, labels }: { journals: JournalDirec
         <SheetContent side="bottom" className="p-6 pb-10 md:hidden">
           <SheetTitle className="mb-4 font-serif text-xl font-semibold text-[var(--color-primary)]">{labels.filters}</SheetTitle>
           <div className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">Subject Area</span>
+            <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">{labels.subjectArea}</span>
               <select value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} className={selectClasses}>
                 <option value="all">{labels.allSubjects}</option>
                 {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">Access Model</span>
+            <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">{labels.accessModel}</span>
               <select value={draft.access} onChange={(e) => setDraft({ ...draft, access: e.target.value })} className={selectClasses}>
                 <option value="all">{labels.allModels}</option>
                 {accessModels.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">Frequency</span>
+            <label className="flex flex-col gap-1.5"><span className="text-xs font-semibold text-[var(--color-on-surface)]">{labels.frequency}</span>
               <select value={draft.frequency} onChange={(e) => setDraft({ ...draft, frequency: e.target.value })} className={selectClasses}>
                 <option value="all">{labels.allFrequencies}</option>
                 {frequencies.map((f) => <option key={f} value={f}>{f}</option>)}
@@ -111,8 +111,8 @@ export function JournalsDirectory({ journals, labels }: { journals: JournalDirec
                 </div>
                 <h2 className="font-serif text-xl font-semibold leading-7" style={{ color: journal.accentHex }}>{journal.name}</h2>
                 <p className="font-mono text-xs tabular-nums text-[var(--color-on-surface-muted)]">{[journal.code, journal.issn ? `ISSN ${journal.issn}` : null, journal.frequency, journal.impactFactor ? `IF ${journal.impactFactor}` : null, journal.citeScore ? `CiteScore ${journal.citeScore}` : null].filter(Boolean).join(" - ")}</p>
-                {journal.editorInChief && <p className="text-sm leading-6 text-[var(--color-on-surface)]"><strong>Editor-in-Chief:</strong> {journal.editorInChief}</p>}
-                {journal.indexedIn.length > 0 && <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]"><strong>Indexed in:</strong> {journal.indexedIn.join(", ")}</p>}
+                {journal.editorInChief && <p className="text-sm leading-6 text-[var(--color-on-surface)]"><strong>{labels.editorInChief}:</strong> {journal.editorInChief}</p>}
+                {journal.indexedIn.length > 0 && <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]"><strong>{labels.indexedIn}:</strong> {journal.indexedIn.join(", ")}</p>}
               </div>
             </div>
             <footer className="flex items-center justify-between border-t border-[var(--color-outline-variant)] px-6 pb-6 pt-4">

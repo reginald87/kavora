@@ -59,7 +59,7 @@ export default async function JournalsDirectoryPage() {
         subtitle={c.journalsCallsSubtitle}
         emptyLabel={c.journalsCallsEmpty}
       />
-      <JournalsDirectory journals={items} labels={{ allSubjects: c.journalsFilterAllSubjects, allModels: c.journalsFilterAllModels, allFrequencies: c.journalsFilterAllFrequencies, showing: c.journalsShowingLabel, filters: c.journalsFiltersLabel, reset: c.journalsResetLabel, apply: c.journalsApplyFiltersLabel, submitPaper: c.journalsSubmitPaperLabel, visitJournal: c.journalsVisitJournalLabel, previous: c.journalsPreviousLabel, next: c.journalsNextLabel }} />
+      <JournalsDirectory journals={items} labels={{ allSubjects: c.journalsFilterAllSubjects, allModels: c.journalsFilterAllModels, allFrequencies: c.journalsFilterAllFrequencies, showing: c.journalsShowingLabel, filters: c.journalsFiltersLabel, reset: c.journalsResetLabel, apply: c.journalsApplyFiltersLabel, submitPaper: c.journalsSubmitPaperLabel, visitJournal: c.journalsVisitJournalLabel, previous: c.journalsPreviousLabel, next: c.journalsNextLabel, subjectArea: c.journalsSubjectArea, accessModel: c.journalsAccessModel, frequency: c.journalsFrequency, editorInChief: c.journalHomeEditorInChief, indexedIn: c.footerIndexedIn }} />
     </div>
   );
 }
