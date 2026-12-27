@@ -31,6 +31,7 @@ type JournalCarouselsProps = {
   specialIssueSubtitle: string | null;
   specialIssues: HomepageSpecialIssue[];
   journalSlug: string;
+  labels: { prev: string; next: string; featuredArticles: string; readArticle: string; noArticles: string; specialIssues: string; guestEditors: string; viewCall: string; viewCollection: string; noSpecialIssues: string };
 };
 
 const formatDate = (date: Date | null) =>
@@ -47,11 +48,13 @@ function CarouselControls({
   pageCount,
   setIndex,
   label,
+  labels,
 }: {
   index: number;
   pageCount: number;
   setIndex: (index: number) => void;
   label: string;
+  labels: { prev: string; next: string };
 }) {
   if (pageCount <= 1) return null;
 
@@ -60,7 +63,7 @@ function CarouselControls({
       <button
         type="button"
         onClick={() => setIndex((index + pageCount - 1) % pageCount)}
-        aria-label={`Previous ${label}`}
+        aria-label={`${labels.prev} ${label}`}
         className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
       >
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -71,7 +74,7 @@ function CarouselControls({
       <button
         type="button"
         onClick={() => setIndex((index + 1) % pageCount)}
-        aria-label={`Next ${label}`}
+        aria-label={`${labels.next} ${label}`}
         className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring-focus)]"
       >
         <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -88,6 +91,7 @@ export function JournalCarousels({
   specialIssueSubtitle,
   specialIssues,
   journalSlug,
+  labels,
 }: JournalCarouselsProps) {
   const [articlePage, setArticlePage] = useState(0);
   const [specialIssuePage, setSpecialIssuePage] = useState(0);
@@ -102,11 +106,11 @@ export function JournalCarousels({
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">
-              {featuredHeading ?? "Featured & Latest Articles"}
+              {featuredHeading ?? labels.featuredArticles}
             </h2>
             {featuredSubtitle && <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{featuredSubtitle}</p>}
           </div>
-          <CarouselControls index={articlePage} pageCount={articlePageCount} setIndex={setArticlePage} label="featured articles" />
+          <CarouselControls index={articlePage} pageCount={articlePageCount} setIndex={setArticlePage} label={labels.featuredArticles} labels={labels} />
         </div>
 
         {visibleArticles.length > 0 ? (
@@ -136,7 +140,7 @@ export function JournalCarousels({
                 <div className="flex items-center justify-between border-t border-[var(--color-outline-variant)] pt-3">
                   {article.doi && <span className="font-mono text-xs text-[var(--color-on-surface-muted)]">DOI: {article.doi}</span>}
                   <Link href={`/article/${article.id}`} className="ml-auto text-sm font-semibold text-[var(--color-primary)] hover:underline">
-                    Read article
+                    {labels.readArticle}
                   </Link>
                 </div>
               </article>
@@ -144,7 +148,7 @@ export function JournalCarousels({
           </div>
         ) : (
           <p className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-outline-variant)] p-6 text-sm text-[var(--color-on-surface-muted)]">
-            No articles have been published for this journal yet.
+            {labels.noArticles}
           </p>
         )}
       </section>
@@ -154,11 +158,11 @@ export function JournalCarousels({
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">
-                {specialIssueHeading ?? "Special Issues & Calls for Papers"}
+                {specialIssueHeading ?? labels.specialIssues}
               </h2>
               {specialIssueSubtitle && <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{specialIssueSubtitle}</p>}
             </div>
-            <CarouselControls index={specialIssuePage} pageCount={specialIssuePageCount} setIndex={setSpecialIssuePage} label="special issues" />
+            <CarouselControls index={specialIssuePage} pageCount={specialIssuePageCount} setIndex={setSpecialIssuePage} label={labels.specialIssues} labels={labels} />
           </div>
 
           {visibleSpecialIssues.length > 0 ? (
@@ -174,7 +178,7 @@ export function JournalCarousels({
                     {specialIssue.summary && <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">{specialIssue.summary}</p>}
                     {specialIssue.guestEditors.length > 0 && (
                       <p className="text-sm text-[var(--color-on-surface-muted)]">
-                        Guest editors: {specialIssue.guestEditors.map((editor) => (
+                        {labels.guestEditors}: {specialIssue.guestEditors.map((editor) => (
                           editor.institution ? `${editor.name} (${editor.institution})` : editor.name
                         )).join(", ")}
                       </p>
@@ -184,7 +188,7 @@ export function JournalCarousels({
                     href={`/${journalSlug}/special-issues/${specialIssue.slug}`}
                     className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--color-primary)] hover:underline"
                   >
-                    <span>{specialIssue.status === "OPEN" ? "View call for papers" : "View collection"}</span>
+                    <span>{specialIssue.status === "OPEN" ? labels.viewCall : labels.viewCollection}</span>
                     <span aria-hidden="true">→</span>
                   </Link>
                 </article>
@@ -192,7 +196,7 @@ export function JournalCarousels({
             </div>
           ) : (
             <p className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-outline-variant)] p-6 text-sm text-[var(--color-on-surface-muted)]">
-              No special-issue calls or collections have been published.
+              {labels.noSpecialIssues}
             </p>
           )}
         </div>

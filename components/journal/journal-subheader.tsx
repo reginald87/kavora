@@ -5,23 +5,24 @@ import Link from "next/link";
 
 interface JournalSubHeaderProps {
   journal: { slug: string; code: string; name: string };
+  labels?: { articles: string; specialIssues: string; aimsScope: string; editorialBoard: string; contact: string };
 }
 
-const tabs = [
-  { label: "Articles & Issues", segment: "/archives" },
-  { label: "Special Issues", segment: "/special-issues" },
-  { label: "Aims & Scope", segment: "/about" },
-  { label: "Editorial Board", segment: "/editorial-board" },
-  { label: "Contact Office", segment: "/contact" },
-];
-
-export function JournalSubHeader({ journal }: JournalSubHeaderProps) {
+export function JournalSubHeader({ journal, labels }: JournalSubHeaderProps) {
+  const l = labels ?? { articles: "Articles & Issues", specialIssues: "Special Issues", aimsScope: "Aims & Scope", editorialBoard: "Editorial Board", contact: "Contact Office" };
   const pathname = usePathname();
   const base = `/${journal.slug}`;
+  const tabs = [
+    { label: l.articles, segment: "/archives" },
+    { label: l.specialIssues, segment: "/special-issues" },
+    { label: l.aimsScope, segment: "/about" },
+    { label: l.editorialBoard, segment: "/editorial-board" },
+    { label: l.contact, segment: "/contact" },
+  ];
   return (
     <div className="sticky top-16 z-30 border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-card)]">
       <div className="container-page">
-        <nav className="flex gap-6 overflow-x-auto" aria-label="Journal sections">
+        <nav className="flex gap-6 overflow-x-auto" aria-label={journal.name}>
           {tabs.map((tab) => (
             <Link
               key={tab.segment}

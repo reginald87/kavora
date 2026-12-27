@@ -8,10 +8,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: c.loginTitle, description: c.loginDescription };
 }
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const c = await getSiteContentMap();
   return (
     <AuthShell>
-      <LoginForm />
+      <LoginForm copy={{
+        signInTitle: c.authSignInTitle, signInIntro: c.authSignInIntro, email: c.authEmailLabel, password: c.authPasswordLabel, forgotPassword: c.authForgotPasswordLabel, signIn: c.authSignInButton, signingIn: c.authSigningInButton,
+        registerTitle: c.authRegisterTitle, registerIntro: c.authRegisterIntro, fullName: c.authFullNameLabel, orcid: c.authOrcidLabel, passwordCreate: c.authPasswordCreateLabel, passwordCreatePlaceholder: c.authPasswordCreatePlaceholder, confirmPassword: c.authConfirmPasswordLabel, confirmPasswordPlaceholder: c.authConfirmPasswordPlaceholder,
+        consentPrefix: c.authConsentPrefix, terms: c.authTermsLabel, privacy: c.authPrivacyLabel, createAccount: c.authCreateAccountButton, haveAccount: c.authHaveAccountLabel, needAccount: c.authNeedAccountLabel, staff: c.authStaffLabel, openCms: c.authOpenCmsLabel, orWithEmail: c.authOrWithEmail,
+        roleReader: c.authRoleReader, roleAuthor: c.authRoleAuthor, roleReviewer: c.authRoleReviewer, roleEditor: c.authRoleEditor, continueOrcid: c.authContinueOrcid, continueGoogle: c.authContinueGoogle,
+      }} />
     </AuthShell>
   );
 }

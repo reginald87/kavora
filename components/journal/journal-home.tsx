@@ -5,6 +5,7 @@ import { getPublicSpecialIssuesByJournal } from "@/lib/queries/special-issues";
 import type { PublicJournal } from "@/lib/queries/journals";
 import { JournalCarousels } from "@/components/journal/journal-carousels";
 import { JournalSubHeader } from "@/components/journal/journal-subheader";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 
 type JournalHomeProps = { journal: PublicJournal };
 
@@ -13,6 +14,7 @@ function roleLabel(role: string) {
 }
 
 export async function JournalHome({ journal }: JournalHomeProps) {
+  const c = await getSiteContentMap();
   const [articles, currentIssue, specialIssues] = await Promise.all([
     getHomepageArticlesByJournal(journal.id),
     getCurrentIssue(journal.id),
@@ -69,7 +71,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
                       <span>{currentIssue.year}</span>
                     </>
                   ) : (
-                    <span>Issue information not published</span>
+                    <span>{c.journalHomeIssueNotPublished}</span>
                   )}
                 </div>
               </div>
@@ -78,7 +80,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
             <div className="flex flex-col gap-4 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-[var(--color-success-container)] px-2 py-1 text-xs font-semibold text-[var(--color-on-success-container)]">
-                  {journal.accessModel ?? "Access model not specified"}
+                  {journal.accessModel ?? c.journalHomeAccessNotSpecified}
                 </span>
                 {journal.issn && (
                   <span className="rounded-[var(--radius-badge)] bg-[var(--color-surface-card)] px-2 py-1 font-mono text-xs font-medium tabular-nums text-[var(--color-on-surface)]">
@@ -105,13 +107,13 @@ export async function JournalHome({ journal }: JournalHomeProps) {
                   href="/submit"
                   className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-button)] bg-[var(--color-accent)] px-6 py-2 text-sm font-semibold text-[var(--color-on-accent)] transition-colors hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-on-primary)]"
                 >
-                  Submit Your Paper
+                  {c.journalHomeSubmitPaper}
                 </Link>
                 <Link
                   href={`/${journal.slug}/for-authors`}
                   className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] px-6 py-2 text-sm font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-surface-subtle)]"
                 >
-                  Guide for Authors
+                  {c.journalHomeGuideForAuthors}
                 </Link>
               </div>
             </div>
@@ -163,22 +165,23 @@ export async function JournalHome({ journal }: JournalHomeProps) {
           })),
         }))}
         journalSlug={journal.slug}
+        labels={{ prev: c.journalPrev, next: c.journalNext, featuredArticles: c.journalFeaturedArticles, readArticle: c.journalReadArticle, noArticles: c.journalNoArticles, specialIssues: c.journalSpecialIssuesTitle, guestEditors: c.journalGuestEditors, viewCall: c.journalViewCall, viewCollection: c.journalViewCollection, noSpecialIssues: c.journalNoSpecialIssues }}
       />
 
       <section id="aims-scope" className="mx-auto max-w-7xl px-4 py-12 md:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-7">
-            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">Aims &amp; Scope</h2>
+            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalHomeAimsScope}</h2>
             {journal.aboutAims && <p className="text-pretty text-base leading-7 text-[var(--color-on-surface-muted)]">{journal.aboutAims}</p>}
             {journal.aboutScope && (
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Scope</h3>
+                <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">{c.journalHomeScope}</h3>
                 <p className="mt-2 whitespace-pre-wrap text-pretty text-base leading-7 text-[var(--color-on-surface-muted)]">{journal.aboutScope}</p>
               </div>
             )}
             {journal.researchAreas.length > 0 && (
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Research areas</h3>
+                <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">{c.journalHomeResearchAreas}</h3>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {journal.researchAreas.map((area) => (
                     <li key={area.id} className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-4">
@@ -193,27 +196,27 @@ export async function JournalHome({ journal }: JournalHomeProps) {
               <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
                 {journal.peerReviewPolicy && (
                   <div className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-4">
-                    <span className="text-sm font-semibold text-[var(--color-primary)]">Peer review</span>
+                    <span className="text-sm font-semibold text-[var(--color-primary)]">{c.journalHomePeerReview}</span>
                     <p className="mt-1 text-sm leading-6 text-[var(--color-on-surface-muted)]">{journal.peerReviewPolicy}</p>
                   </div>
                 )}
                 {journal.ethicsPolicy && (
                   <div className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-4">
-                    <span className="text-sm font-semibold text-[var(--color-primary)]">Research ethics</span>
+                    <span className="text-sm font-semibold text-[var(--color-primary)]">{c.journalHomeResearchEthics}</span>
                     <p className="mt-1 text-sm leading-6 text-[var(--color-on-surface-muted)]">{journal.ethicsPolicy}</p>
                   </div>
                 )}
               </div>
             )}
             {!journal.aboutAims && !journal.aboutScope && journal.researchAreas.length === 0 && (
-              <p className="text-sm text-[var(--color-on-surface-muted)]">Aims and scope information has not yet been published.</p>
+              <p className="text-sm text-[var(--color-on-surface-muted)]">{c.journalHomeAimsNotPublished}</p>
             )}
           </div>
 
           <aside id="editorial-board" className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-6 lg:col-span-5">
-            <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">Editorial Leadership</h2>
+            <h2 className="font-serif text-2xl font-semibold text-[var(--color-primary)]">{c.journalHomeEditorialLeadership}</h2>
             <div className="flex flex-col gap-1 border-b border-[var(--color-outline-variant)] pb-4">
-              <span className="text-xs font-semibold uppercase text-[var(--journal-accent)]">Editor-in-Chief</span>
+              <span className="text-xs font-semibold uppercase text-[var(--journal-accent)]">{c.journalHomeEditorInChief}</span>
               <span className="text-base font-semibold text-[var(--color-primary)]">{editorInChiefName ?? "Not listed"}</span>
               {editorInChiefMember?.institution && <span className="text-sm text-[var(--color-on-surface-muted)]">{editorInChiefMember.institution}</span>}
             </div>
