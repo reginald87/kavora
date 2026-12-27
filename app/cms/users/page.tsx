@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CmsUsersDirectory } from "@/components/cms/users-directory";
 import { CmsAccessRedirect } from "@/components/cms/access-redirect";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 
 async function UsersContent() {
   const session = await getSession();
