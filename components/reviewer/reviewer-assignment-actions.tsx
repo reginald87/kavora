@@ -9,7 +9,7 @@ import {
 
 const fieldClass = "mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-white px-3 py-2 text-sm";
 
-export function ReviewerInvitationResponse({ assignmentId }: { assignmentId: string }) {
+export function ReviewerInvitationResponse({ assignmentId, labels }: { assignmentId: string; labels: { intro:string; accept:string; decline:string } }) {
   const action = respondToReviewerAssignmentAction.bind(null, assignmentId);
   const [state, formAction, pending] = useActionState<ReviewerActionState, FormData>(action, {
     ok: false,
@@ -18,17 +18,17 @@ export function ReviewerInvitationResponse({ assignmentId }: { assignmentId: str
 
   return (
     <form action={formAction} className="mt-6 space-y-3">
-      <p className="text-sm text-[var(--color-on-surface-muted)]">Accept the invitation to open the review form, or decline if you cannot complete the review by the due date.</p>
+      <p className="text-sm text-[var(--color-on-surface-muted)]">{labels.intro}</p>
       {state.message && <p role={state.ok ? "status" : "alert"} className={`text-sm ${state.ok ? "text-[var(--color-success)]" : "text-[var(--color-error)]"}`}>{state.message}</p>}
       <div className="flex flex-wrap gap-3">
-        <button name="response" value="ACCEPTED" type="submit" disabled={pending} className="rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] disabled:opacity-60">Accept invitation</button>
-        <button name="response" value="DECLINED" type="submit" disabled={pending} className="rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-4 py-2 text-sm font-semibold disabled:opacity-60">Decline</button>
+        <button name="response" value="ACCEPTED" type="submit" disabled={pending} className="rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] disabled:opacity-60">{labels.accept}</button>
+        <button name="response" value="DECLINED" type="submit" disabled={pending} className="rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-4 py-2 text-sm font-semibold disabled:opacity-60">{labels.decline}</button>
       </div>
     </form>
   );
 }
 
-export function ReviewerReportForm({ assignmentId }: { assignmentId: string }) {
+export function ReviewerReportForm({ assignmentId, labels }: { assignmentId: string; labels: { title:string; intro:string; recommendation:string; chooseRecommendation:string; accept:string; minor:string; major:string; reject:string; outOfScope:string; commentsAuthor:string; confidential:string; submit:string; submitting:string; submitted:string } }) {
   const action = submitReviewerReportAction.bind(null, assignmentId);
   const [state, formAction, pending] = useActionState<ReviewerActionState, FormData>(action, {
     ok: false,
@@ -38,31 +38,31 @@ export function ReviewerReportForm({ assignmentId }: { assignmentId: string }) {
   return (
     <form action={formAction} className="mt-6 space-y-5">
       <div>
-        <h2 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Submit your review</h2>
-        <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">Your report is sent to the editorial team. Confidential comments are not shared with the author.</p>
+        <h2 className="font-serif text-xl font-semibold text-[var(--color-primary)]">{labels.title}</h2>
+        <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{labels.intro}</p>
       </div>
       <label className="block text-sm font-semibold">
         Recommendation
         <select name="recommendation" required defaultValue="" className={fieldClass}>
-          <option value="" disabled>Choose a recommendation</option>
-          <option value="ACCEPT">Accept</option>
-          <option value="MINOR_REVISIONS">Minor revisions</option>
-          <option value="MAJOR_REVISIONS">Major revisions</option>
-          <option value="REJECT">Reject</option>
-          <option value="OUT_OF_SCOPE">Out of scope</option>
+          <option value="" disabled>{labels.chooseRecommendation}</option>
+          <option value="ACCEPT">{labels.accept}</option>
+          <option value="MINOR_REVISIONS">{labels.minor}</option>
+          <option value="MAJOR_REVISIONS">{labels.major}</option>
+          <option value="REJECT">{labels.reject}</option>
+          <option value="OUT_OF_SCOPE">{labels.outOfScope}</option>
         </select>
       </label>
       <label className="block text-sm font-semibold">
-        Comments for the author
+        {labels.commentsAuthor}
         <textarea name="commentsToAuthor" required minLength={20} maxLength={10000} rows={7} className={fieldClass} />
       </label>
       <label className="block text-sm font-semibold">
-        Confidential comments to the editor (optional)
+        {labels.confidential}
         <textarea name="confidentialComments" maxLength={10000} rows={5} className={fieldClass} />
       </label>
       {state.message && <p role={state.ok ? "status" : "alert"} className={`text-sm ${state.ok ? "text-[var(--color-success)]" : "text-[var(--color-error)]"}`}>{state.message}</p>}
       <button type="submit" disabled={pending || state.ok} className="rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] disabled:opacity-60">
-        {pending ? "Submitting..." : state.ok ? "Review submitted" : "Submit review"}
+        {pending ? labels.submitting : state.ok ? labels.submitted : labels.submit}
       </button>
     </form>
   );
