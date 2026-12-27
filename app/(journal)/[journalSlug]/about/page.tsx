@@ -1,22 +1,23 @@
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { notFound } from "next/navigation";
 import { getJournalBySlug } from "@/lib/queries/journals";
+import { getSiteContentMap } from "@/lib/queries/site-content";
 
 async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: string }> }) {
   const { journalSlug } = await params;
-  const journal = await getJournalBySlug(journalSlug);
+  const [journal, c] = await Promise.all([getJournalBySlug(journalSlug), getSiteContentMap()]);
   if (!journal) notFound();
 
   const journalFacts = [
-    { label: "ISSN", value: journal.issn },
-    { label: "Publishing frequency", value: journal.frequency },
-    { label: "Access model", value: journal.accessModel },
-    { label: "CiteScore", value: journal.citeScore },
-    { label: "Impact Factor", value: journal.impactFactor },
+    { label: c.journalAboutIssn, value: journal.issn },
+    { label: c.journalAboutFrequency, value: journal.frequency },
+    { label: c.journalAboutAccessModel, value: journal.accessModel },
+    { label: c.journalAboutCiteScore, value: journal.citeScore },
+    { label: c.journalAboutImpactFactor, value: journal.impactFactor },
     {
-      label: "Article processing charge",
+      label: c.journalAboutApc,
       value:
         journal.apcAmountCents === null
           ? null
@@ -24,13 +25,13 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
     },
   ].filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
   const policyCards = [
-    { title: "Editorial policy", value: journal.editorialPolicy },
-    { title: "Peer review", value: journal.peerReviewPolicy },
-    { title: "Research ethics", value: journal.ethicsPolicy },
-    { title: "Copyright", value: journal.copyrightPolicy },
-    { title: "Article license", value: journal.licensePolicy },
-    { title: "APC waivers", value: journal.waiverPolicy },
-    { title: "Data availability", value: journal.dataAvailabilityPolicy },
+    { title: c.journalAboutEditorialPolicy, value: journal.editorialPolicy },
+    { title: c.journalHomePeerReview, value: journal.peerReviewPolicy },
+    { title: c.journalHomeResearchEthics, value: journal.ethicsPolicy },
+    { title: c.journalAboutCopyright, value: journal.copyrightPolicy },
+    { title: c.journalAboutLicense, value: journal.licensePolicy },
+    { title: c.journalAboutWaivers, value: journal.waiverPolicy },
+    { title: c.journalAboutDataAvailability, value: journal.dataAvailabilityPolicy },
   ].filter((item) => item.value);
 
   return (
@@ -38,11 +39,11 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
       <section className="container-page py-12 md:py-16">
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="flex flex-col gap-4 lg:col-span-8">
-            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">Editorial Mission &amp; Scope</h2>
+            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalAboutMissionTitle}</h2>
             {journal.aboutAims ? (
               <p className="max-w-prose whitespace-pre-wrap text-base leading-7 text-[var(--color-on-surface)]">{journal.aboutAims}</p>
             ) : (
-              <p className="max-w-prose text-base leading-7 text-[var(--color-on-surface-muted)]">An editorial mission has not yet been published for this journal.</p>
+              <p className="max-w-prose text-base leading-7 text-[var(--color-on-surface-muted)]">{c.journalAboutNoMission}</p>
             )}
           </div>
 
@@ -62,14 +63,14 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
       <section className="border-y border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] py-12 md:py-16">
         <div className="container-page">
           <div className="mb-6">
-            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">Journal Scope</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">Subject areas and work considered by this journal.</p>
+            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalAboutScopeTitle}</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{c.journalAboutScopeSubtitle}</p>
           </div>
           <article className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-6 md:p-8">
             {journal.aboutScope ? (
               <p className="max-w-4xl whitespace-pre-wrap text-base leading-7 text-[var(--color-on-surface)]">{journal.aboutScope}</p>
             ) : (
-              <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">Scope information has not yet been published for this journal.</p>
+              <p className="text-sm leading-6 text-[var(--color-on-surface-muted)]">{c.journalAboutNoScope}</p>
             )}
           </article>
         </div>
@@ -78,7 +79,7 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
       {journal.researchAreas.length > 0 && (
         <section className="border-y border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] py-12 md:py-16">
           <div className="container-page">
-            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">Research Areas</h2>
+            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalAboutResearchAreas}</h2>
             <ul className="mt-6 grid gap-4 md:grid-cols-2">
               {journal.researchAreas.map((area) => (
                 <li key={area.id} className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-5">
@@ -93,7 +94,7 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
 
       {journal.metrics.length > 0 && (
         <section className="container-page py-12">
-          <h2 className="font-serif text-2xl font-bold tracking-tight text-[var(--color-primary)]">Journal Metrics</h2>
+          <h2 className="font-serif text-2xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalAboutMetrics}</h2>
           <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {journal.metrics.map((metric) => (
               <div key={metric.id} className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-5">
@@ -101,7 +102,7 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
                 <dd className="mt-1 font-serif text-2xl font-semibold tabular-nums text-[var(--color-primary)]">{metric.value}</dd>
                 {(metric.source || metric.asOf) && (
                   <dd className="mt-2 text-xs leading-5 text-[var(--color-on-surface-muted)]">
-                    {[metric.source, metric.asOf ? `As of ${metric.asOf}` : null].filter(Boolean).join(" · ")}
+                    {[metric.source, metric.asOf ? `${c.journalAboutAsOf} ${metric.asOf}` : null].filter(Boolean).join(" • ")}
                   </dd>
                 )}
               </div>
@@ -113,11 +114,11 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
       <section className="container-page py-12 md:py-16">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">Policies &amp; Publishing</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">Journal policies and publishing details currently on file.</p>
+            <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalAboutPoliciesTitle}</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{c.journalAboutPoliciesSubtitle}</p>
           </div>
           <Link href={`/${journal.slug}/editorial-board`} className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-primary)] hover:underline">
-            Meet the editorial board <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            {c.journalAboutMeetBoard} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -129,29 +130,29 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
             </article>
           )) : (
             <article className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-6 md:col-span-2">
-              <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Policies not published yet</h3>
-              <p className="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">Editorial and peer-review policy information will be shown here when it is configured.</p>
+              <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">{c.journalAboutNoPoliciesTitle}</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--color-on-surface-muted)]">{c.journalAboutNoPoliciesBody}</p>
             </article>
           )}
 
           <article className="flex h-full flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-6">
-            <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Access &amp; Article Processing Charge</h3>
+            <h3 className="font-serif text-xl font-semibold text-[var(--color-primary)]">{c.journalAboutAccessApc}</h3>
             <dl className="grid grid-cols-2 gap-4 border-y border-[var(--color-outline-variant)] py-4">
               <div>
-                <dt className="text-xs font-semibold text-[var(--color-on-surface-muted)]">Access model</dt>
-                <dd className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">{journal.accessModel ?? "Not specified"}</dd>
+                <dt className="text-xs font-semibold text-[var(--color-on-surface-muted)]">{c.journalAboutAccessModel}</dt>
+                <dd className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">{journal.accessModel ?? c.journalAboutNotSpecified}</dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold text-[var(--color-on-surface-muted)]">Standard APC</dt>
+                <dt className="text-xs font-semibold text-[var(--color-on-surface-muted)]">{c.journalAboutStandardApc}</dt>
                 <dd className="mt-1 text-sm font-medium text-[var(--color-on-surface)]">
                   {journal.apcAmountCents === null
-                    ? "Not configured"
+                    ? c.journalAboutNotConfigured
                     : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(journal.apcAmountCents / 100)}
                 </dd>
               </div>
             </dl>
             <Link href={`/${journal.slug}/contact`} className="mt-auto pt-2 text-sm font-semibold text-[var(--color-primary)] hover:underline">
-              Contact the editorial office →
+              {c.journalAboutContactOffice} →
             </Link>
           </article>
         </div>
@@ -160,7 +161,7 @@ async function AboutJournalContent({ params }: { params: Promise<{ journalSlug: 
       {journal.indexingServices.length > 0 && (
         <section className="border-t border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] py-12 md:py-16">
           <div className="container-page">
-            <h2 className="font-serif text-2xl font-bold tracking-tight text-[var(--color-primary)]">Abstracting &amp; Indexing</h2>
+            <h2 className="font-serif text-2xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalAboutIndexing}</h2>
             <ul className="mt-4 flex flex-wrap gap-3">
               {journal.indexingServices.map((service) => (
                 <li key={service.id} className="rounded-[var(--radius-badge)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] px-3 py-2 text-sm font-medium">
