@@ -477,6 +477,11 @@ export const siteContentDefaults = {
   cmsDashboardNoSubmissions: "No submissions yet.",
   cmsDashboardPendingBilling: "Pending billing",
   cmsDashboardRecentSystem: "Recent system activity",
+  cmsSaveLabel: "Save",
+  cmsSavingLabel: "Saving...",
+  cmsSectionsLabel: "Sections",
+  cmsFieldsLabel: "fields",
+  cmsLoadingContentLabel: "Loading content",
 } as const;
 
 export type SiteContentKey = keyof typeof siteContentDefaults;

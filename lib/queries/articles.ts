@@ -61,3 +61,11 @@ export async function getArticleById(id: string) {
     include: { journal: true, issue: true, correspondingAuthor: true },
   });
 }
+
+
+export async function getPublishedArticleCount() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("articles");
+  return db.article.count({ where: { status: "PUBLISHED" } });
+}

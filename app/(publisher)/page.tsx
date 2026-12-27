@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { FileEdit, Gavel } from "lucide-react";
 import { getJournals } from "@/lib/queries/journals";
-import { getLatestPublishedArticles } from "@/lib/queries/articles";
+import { getLatestPublishedArticles, getPublishedArticleCount } from "@/lib/queries/articles";
 import { getSiteContentMap } from "@/lib/queries/site-content";
-import { db } from "@/lib/db";
 import { HomeHero, type HeroSlide } from "@/components/publisher/home-hero";
 import { JournalsCarousel } from "@/components/publisher/journals-carousel";
 import { ArticlesCarousel } from "@/components/publisher/articles-carousel";
@@ -14,7 +13,7 @@ export default async function PublisherHomePage() {
     getJournals(),
     getLatestPublishedArticles(6),
     getSiteContentMap(),
-    db.article.count({ where: { status: "PUBLISHED" } }),
+    getPublishedArticleCount(),
   ]);
 
   const metrics = [

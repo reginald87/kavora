@@ -1302,6 +1302,7 @@ const siteContentKeys = [
   "contactGeneralTitle","contactGeneralEmail","contactGeneralPhone","contactGeneralHours","contactAuthorTitle","contactAuthorEmail","contactAuthorBody","contactEditorialTitle","contactEditorialEmail","contactEditorialBody","contactResponseTitle","contactResponseBody","contactOfficeTitle","contactOfficeAddress","contactOfficeMeta","contactJournalHomepageLabel",
   "footerCompany","footerLocation","footerSlogan","footerJournals","footerMoreJournals","footerGovernance","footerRights","footerIndexedIn","footerEthicsLabel","footerPrivacyLabel","footerTermsLabel","footerAccessibilityLabel",
   "cmsWorkspaceLabel","cmsWebsiteContentLabel","cmsAdministrationLabel","cmsOverviewLabel","cmsManuscriptsLabel","cmsPublisherPagesLabel","cmsContactMessagesLabel","cmsJournalPagesLabel","cmsPeopleLabel","cmsFinanceLabel","cmsSystemLogLabel","cmsViewPublicPortalLabel","cmsSignOutLabel","cmsBrandTitle","cmsBrandSubtitle","cmsNavLabel","cmsContinueLabel","cmsAccessDeniedMessage","cmsMessagesEyebrow","cmsMessagesTitle","cmsMessagesIntro","cmsMessagesPublisherTab","cmsMessagesJournalsTab","cmsMessagesPublisherCount","cmsMessagesJournalCount","cmsMessagesFilterJournal","cmsMessagesAllJournals","cmsMessagesNoPublisher","cmsMessagesNoJournal","cmsDashboardEyebrow","cmsDashboardTitle","cmsDashboardIntro","cmsDashboardActiveLabel","cmsDashboardPublishedLabel","cmsDashboardJournalsLabel","cmsDashboardUsersLabel","cmsDashboardJournalsTitle","cmsDashboardRecentTitle","cmsDashboardNoSubmissions","cmsDashboardPendingBilling","cmsDashboardRecentSystem",
+  "cmsSaveLabel","cmsSavingLabel","cmsSectionsLabel","cmsFieldsLabel","cmsLoadingContentLabel",
 ] as const;
 
 const siteContentKeysSet = new Set<string>(siteContentKeys);
@@ -1478,7 +1479,7 @@ export async function updateArticleAction(
   // ---- Audit-event-aware transaction ----
   const updated = await auditedMutation(
     async (transaction) => transaction.article.update({ where: { id: dbArticle.id }, data: updateData }),
-    _result => {
+    () => {
       const ns = parsed.data.status;
       const cat: "Editorial" | "Production" | "Billing" = "Editorial";
       let act: string;
