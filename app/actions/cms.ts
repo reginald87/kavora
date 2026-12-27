@@ -1292,7 +1292,7 @@ const siteContentKeys = [
   "forAuthorsTitle","forAuthorsIntro","forAuthorsCta","forAuthorsWorkflowTitle","forAuthorsResourcesTitle","forAuthorsFaqTitle","forAuthorsFAQ1","forAuthorsFAQ2","forAuthorsFAQ3",
   "forEditorsTitle","forEditorsIntro","forEditorsWorkflowTitle","forEditorsResourcesTitle","forEditorsFaqTitle","forEditorsFAQ1","forEditorsFAQ2","forEditorsFAQ3",
   "contactTitle","contactIntro","contactDirectoryTitle","contactDirectoryIntro","contactFormTitle","contactFormIntro","contactFaqTitle","contactFAQ1","contactFAQ2","contactFAQ3",
-  "policiesTitle","policiesIntro","policiesPrivacy","policiesTerms","policiesCOPE",
+  "policiesTitle","policiesIntro","policiesPrivacy","policiesTerms","policiesCOPE","policiesTermsLabel","policiesReuseTitle","policiesReuseBody","policiesJumpTo","policiesSectionsTitle","policiesQuestionsTitle","policiesQuestionsSubtitle","policiesQuestionsBody","policiesContactCta","policiesContentPending","policiesAccessibilityBody1","policiesAccessibilityBody2Prefix","policiesAccessibilityBody2Middle",
   "searchTitle","searchIntro","searchPlaceholder","searchAllJournals","searchButton","searchEmpty",
   "journalsDirectoryTitle","journalsDirectoryIntro","journalsCallsTitle","journalsCallsSubtitle","journalsCallsEmpty","journalsFilterAllSubjects","journalsFilterAllModels","journalsFilterAllFrequencies","journalsShowingLabel","journalsFiltersLabel","journalsResetLabel","journalsApplyFiltersLabel","journalsSubmitPaperLabel","journalsVisitJournalLabel","journalsPreviousLabel","journalsNextLabel",
   "submitEyebrow","submitTitle","submitIntro","submitGuidelinesLabel","submitNoJournals","submitPeerReviewPolicy",
