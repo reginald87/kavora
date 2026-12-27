@@ -55,6 +55,7 @@ export function CmsDashboard({
   metrics,
   billing,
   auditEvents,
+  sidebarLabels,
 }: {
   user: { name: string; role: string };
   journals: CmsJournal[];
@@ -62,6 +63,7 @@ export function CmsDashboard({
   metrics: { active: number; published: number; users: number };
   billing: { pendingCents: number | null; pendingCount: number | null };
   auditEvents: CmsAuditEvent[];
+  sidebarLabels?: Record<string, string>;
 }) {
   const [query, setQuery] = useState("");
   const [journal, setJournal] = useState("ALL");
@@ -80,7 +82,7 @@ export function CmsDashboard({
 
   return (
     <div className="min-h-screen bg-[var(--color-surface)] text-[var(--color-on-surface)] lg:flex">
-      <CmsSidebar user={user} active="overview" manuscriptCount={metrics.active} journalCount={journals.length} />
+      <CmsSidebar user={user} active="overview" manuscriptCount={metrics.active} journalCount={journals.length} labels={sidebarLabels} />
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] px-4 py-4 md:px-6">

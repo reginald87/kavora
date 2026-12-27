@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { JOURNAL_ACCENTS_BY_SLUG, type JournalSlug } from "@/lib/constants";
 import { CmsManuscriptsWorkflow } from "@/components/cms/manuscripts-workflow";
+import { getSiteContentMap } from "@/lib/queries/site-content";
+import { cmsSidebarLabels } from "@/lib/cms/labels";
 
 async function ManuscriptsContent() {
   const session = await getSession();
@@ -12,7 +14,7 @@ async function ManuscriptsContent() {
     redirect(session.role === "REVIEWER" ? "/reviewer" : "/author");
   }
 
-  const [journals, counts, activeCount, articles] = await Promise.all([
+  const [journals, counts, activeCount, articles, c] = await Promise.all([
     db.journal.findMany({
       orderBy: { sortOrder: "asc" },
       select: { id: true, slug: true, code: true, name: true },
@@ -28,6 +30,7 @@ async function ManuscriptsContent() {
         _count: { select: { reviewerAssignments: true } },
       },
     }),
+    getSiteContentMap(),
   ]);
 
   const countFor = (status: string) => counts.find((item) => item.status === status)?._count._all ?? 0;
@@ -61,6 +64,7 @@ async function ManuscriptsContent() {
         revision: countFor("REVISION_REQUESTED") + countFor("REVISION"),
         production: countFor("READY_FOR_PRODUCTION"),
       }}
+      sidebarLabels={cmsSidebarLabels(c)}
     />
   );
 }

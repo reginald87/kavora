@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { JOURNAL_ACCENTS_BY_SLUG, type JournalSlug } from "@/lib/constants";
 import { CmsDashboard } from "@/components/cms/cms-dashboard";
+import { getSiteContentMap } from "@/lib/queries/site-content";
+import { cmsSidebarLabels } from "@/lib/cms/labels";
 
 async function CmsContent() {
   const session = await getSession();
@@ -13,7 +15,7 @@ async function CmsContent() {
   }
 
   const canViewAuditLog = session.role === "ADMIN" || session.role === "SUPER_ADMIN";
-  const [journals, activeArticles, publishedArticles, users, recentArticles, pendingInvoices, recentAuditEvents] = await Promise.all([
+  const [journals, activeArticles, publishedArticles, users, recentArticles, pendingInvoices, recentAuditEvents, c] = await Promise.all([
     db.journal.findMany({
       orderBy: { sortOrder: "asc" },
       include: { _count: { select: { articles: true } } },
@@ -47,6 +49,7 @@ async function CmsContent() {
           },
         })
       : Promise.resolve([]),
+    getSiteContentMap(),
   ]);
 
   return (
@@ -80,6 +83,7 @@ async function CmsContent() {
         ...event,
         occurredAt: event.occurredAt.toISOString(),
       }))}
+      sidebarLabels={cmsSidebarLabels(c)}
     />
   );
 }

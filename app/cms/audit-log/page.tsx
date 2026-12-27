@@ -4,6 +4,8 @@ import { CmsAuditLog } from "@/components/cms/audit-log";
 import { getSession } from "@/lib/auth";
 import { verifyAuditChain } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { getSiteContentMap } from "@/lib/queries/site-content";
+import { cmsSidebarLabels } from "@/lib/cms/labels";
 
 async function AuditLogContent() {
   const session = await getSession();
@@ -14,9 +16,10 @@ async function AuditLogContent() {
     return <CmsAccessRedirect href="/cms" message="You do not have access to the audit log. Redirecting..." />;
   }
 
-  const [events, chain] = await Promise.all([
+  const [events, chain, c] = await Promise.all([
     db.auditEvent.findMany({ orderBy: { sequence: "desc" } }),
     db.auditChain.findUnique({ where: { id: "global" } }),
+    getSiteContentMap(),
   ]);
   const integrity = verifyAuditChain([...events].reverse(), chain);
 
@@ -25,6 +28,7 @@ async function AuditLogContent() {
       user={{ name: session.name, role: session.role }}
       events={events.map((event) => ({ ...event, occurredAt: event.occurredAt.toISOString() }))}
       verified={integrity.verified}
+      sidebarLabels={cmsSidebarLabels(c)}
     />
   );
 }

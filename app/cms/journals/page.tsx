@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { JOURNAL_ACCENTS_BY_SLUG, type JournalSlug } from "@/lib/constants";
 import { CmsJournalsDirectory } from "@/components/cms/journals-directory";
+import { getSiteContentMap } from "@/lib/queries/site-content";
+import { cmsSidebarLabels } from "@/lib/cms/labels";
 
 async function JournalsContent() {
   const session = await getSession();
@@ -13,7 +15,7 @@ async function JournalsContent() {
   }
 
   const canManage = session.role === "ADMIN" || session.role === "SUPER_ADMIN";
-  const [journals, activeCounts, editors] = await Promise.all([
+  const [journals, activeCounts, editors, c] = await Promise.all([
     db.journal.findMany({
       orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
       include: { editor: { select: { name: true } } },
@@ -30,6 +32,7 @@ async function JournalsContent() {
           select: { id: true, name: true },
         })
       : Promise.resolve([]),
+    getSiteContentMap(),
   ]);
   const activeCountsByJournal = new Map(activeCounts.map((item) => [item.journalId, item._count._all]));
 
@@ -54,6 +57,7 @@ async function JournalsContent() {
         hasPeerReviewPolicy: Boolean(journal.peerReviewPolicy),
         activeCount: activeCountsByJournal.get(journal.id) ?? 0,
       }))}
+      sidebarLabels={cmsSidebarLabels(c)}
     />
   );
 }

@@ -138,12 +138,14 @@ export function CmsManuscriptsWorkflow({
   manuscripts,
   activeCount,
   metrics,
+  sidebarLabels,
 }: {
   user: { name: string; role: string };
   journals: CmsJournal[];
   manuscripts: CmsManuscript[];
   activeCount: number;
   metrics: { deskTriage: number; inReview: number; revision: number; production: number };
+  sidebarLabels?: Record<string, string>;
 }) {
   const [query, setQuery] = useState("");
   const [journalFilter, setJournalFilter] = useState("ALL");
@@ -184,7 +186,7 @@ export function CmsManuscriptsWorkflow({
 
   return (
     <div className="min-h-screen bg-[var(--color-surface)] text-[var(--color-on-surface)] lg:flex">
-      <CmsSidebar user={user} active="manuscripts" manuscriptCount={activeCount} journalCount={journals.length} />
+      <CmsSidebar user={user} active="manuscripts" manuscriptCount={activeCount} journalCount={journals.length} labels={sidebarLabels} />
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] px-4 py-4 md:px-6">

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { CmsUsersDirectory } from "@/components/cms/users-directory";
 import { CmsAccessRedirect } from "@/components/cms/access-redirect";
 import { getSiteContentMap } from "@/lib/queries/site-content";
+import { cmsSidebarLabels } from "@/lib/cms/labels";
 
 async function UsersContent() {
   const session = await getSession();
@@ -14,7 +15,7 @@ async function UsersContent() {
     return <CmsAccessRedirect href="/cms" message="You do not have access to this page. Redirecting..." />;
   }
 
-  const [users, roleCounts] = await Promise.all([
+  const [users, roleCounts, c] = await Promise.all([
     db.user.findMany({
       orderBy: [{ createdAt: "desc" }, { name: "asc" }],
       select: {
@@ -30,6 +31,7 @@ async function UsersContent() {
       },
     }),
     db.user.groupBy({ by: ["role"], _count: { _all: true } }),
+    getSiteContentMap(),
   ]);
   const countFor = (role: string) => roleCounts.find((item) => item.role === role)?._count._all ?? 0;
 
@@ -56,6 +58,7 @@ async function UsersContent() {
         editorial: countFor("EDITOR"),
         administrators: countFor("ADMIN") + countFor("SUPER_ADMIN"),
       }}
+      sidebarLabels={cmsSidebarLabels(c)}
     />
   );
 }

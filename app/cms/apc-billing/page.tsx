@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { CmsAccessRedirect } from "@/components/cms/access-redirect";
 import { getSiteContentMap } from "@/lib/queries/site-content";
+import { cmsSidebarLabels } from "@/lib/cms/labels";
 import { CmsApcBilling } from "@/components/cms/apc-billing";
 
 async function ApcBillingContent() {
@@ -14,7 +15,7 @@ async function ApcBillingContent() {
     return <CmsAccessRedirect href="/cms" message="You do not have access to billing. Redirecting..." />;
   }
 
-  const [invoices, articles] = await Promise.all([
+  const [invoices, articles, c] = await Promise.all([
     db.invoice.findMany({
       orderBy: [{ issuedAt: "desc" }, { invoiceNumber: "desc" }],
       select: {
@@ -51,6 +52,7 @@ async function ApcBillingContent() {
         journal: { select: { code: true, apcAmountCents: true } },
       },
     }),
+    getSiteContentMap(),
   ]);
 
   const asOf = new Date();
@@ -110,6 +112,7 @@ async function ApcBillingContent() {
       summary={summary}
       asOf={asOf.toISOString()}
       quarterLabel={`Q${quarter + 1} ${asOf.getUTCFullYear()}`}
+      sidebarLabels={cmsSidebarLabels(c)}
     />
   );
 }
