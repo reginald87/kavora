@@ -67,7 +67,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
                 <div className={`flex flex-col border-t pt-1 font-mono text-xs tabular-nums ${journal.coverImageUrl ? "border-white/50 text-white" : "border-[var(--color-outline-variant)] text-[var(--color-on-surface-muted)]"}`}>
                   {currentIssue ? (
                     <>
-                      <span>Vol. {currentIssue.volume} · No. {currentIssue.number}</span>
+                      <span>{c.journalVolumeAbbrev} {currentIssue.volume} · {c.journalNumberAbbrev} {currentIssue.number}</span>
                       <span>{currentIssue.year}</span>
                     </>
                   ) : (
@@ -221,13 +221,13 @@ export async function JournalHome({ journal }: JournalHomeProps) {
               {editorInChiefMember?.institution && <span className="text-sm text-[var(--color-on-surface-muted)]">{editorInChiefMember.institution}</span>}
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-semibold uppercase text-[var(--color-on-surface-muted)]">Editorial board</span>
+              <span className="text-xs font-semibold uppercase text-[var(--color-on-surface-muted)]">{c.journalHomeEditorialBoardLabel}</span>
               {boardMembers.slice(0, 3).map((member) => (
                 <span key={member.id} className="text-sm text-[var(--color-on-surface)]">
                   {member.name} · {roleLabel(member.role)}
                 </span>
               ))}
-              {boardMembers.length === 0 && <span className="text-sm text-[var(--color-on-surface-muted)]">No public board profiles listed.</span>}
+              {boardMembers.length === 0 && <span className="text-sm text-[var(--color-on-surface-muted)]">{c.journalHomeNoBoardProfiles}</span>}
             </div>
             <Link href={`/${journal.slug}/editorial-board`} className="pt-1 text-sm font-semibold text-[var(--color-primary)] hover:underline">
               View Editorial Board ({publicBoardCount} {publicBoardCount === 1 ? "profile" : "profiles"}) →
@@ -240,7 +240,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
         <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">Journal Editorial Office</h2>
+              <h2 className="font-serif text-3xl font-bold tracking-tight text-[var(--color-primary)]">{c.journalContactTitle}</h2>
               <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{journal.homeContactSubtitle}</p>
             </div>
             <Link href="/contact" className="text-sm font-semibold text-[var(--color-primary)] hover:underline">← All Publisher Contacts</Link>
@@ -249,7 +249,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
           <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
             {journal.editorialEmail && (
               <div className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-6">
-                <span className="text-xs font-semibold text-[var(--journal-accent)]">Editorial Inbox</span>
+                <span className="text-xs font-semibold text-[var(--journal-accent)]">{c.journalContactEditorialOffice}</span>
                 <a href={`mailto:${journal.editorialEmail}`} className="break-all text-base font-semibold text-[var(--color-primary)] hover:underline">{journal.editorialEmail}</a>
                 {journal.contactResponseTime && <span className="text-sm text-[var(--color-on-surface-muted)]">{journal.contactResponseTime}</span>}
                 {journal.editorialContactDescription && <span className="text-sm text-[var(--color-on-surface-muted)]">{journal.editorialContactDescription}</span>}
@@ -257,7 +257,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
             )}
             {(managingEditorName || journal.productionEmail) && (
               <div className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-6">
-                <span className="text-xs font-semibold text-[var(--journal-accent)]">Managing Editor</span>
+                <span className="text-xs font-semibold text-[var(--journal-accent)]">{c.journalHomeManagingEditor}</span>
                 {managingEditorName && <span className="text-base font-semibold text-[var(--color-primary)]">{managingEditorName}</span>}
                 {journal.productionEmail && <a href={`mailto:${journal.productionEmail}`} className="break-all text-sm text-[var(--color-primary)] hover:underline">{journal.productionEmail}</a>}
                 {journal.productionContactDescription && <span className="text-sm text-[var(--color-on-surface-muted)]">{journal.productionContactDescription}</span>}
@@ -265,7 +265,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
             )}
             <div className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface)] p-6">
               <div>
-                <span className="text-xs font-semibold text-[var(--journal-accent)]">Direct Submission</span>
+                <span className="text-xs font-semibold text-[var(--journal-accent)]">{c.journalHomeDirectSubmission}</span>
                 <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{journal.homeSubmissionPrompt}</p>
               </div>
               <Link
