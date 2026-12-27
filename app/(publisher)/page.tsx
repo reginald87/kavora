@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { FileEdit, Gavel } from "lucide-react";
 import { getJournals } from "@/lib/queries/journals";
 import { getLatestPublishedArticles, getPublishedArticleCount } from "@/lib/queries/articles";
@@ -8,7 +9,7 @@ import { JournalsCarousel } from "@/components/publisher/journals-carousel";
 import { ArticlesCarousel } from "@/components/publisher/articles-carousel";
 import { Button } from "@/components/ui/button";
 
-export default async function PublisherHomePage() {
+async function PublisherHomeContent() {
   const [journals, articles, content, articleCount] = await Promise.all([
     getJournals(),
     getLatestPublishedArticles(6),
@@ -106,5 +107,13 @@ export default async function PublisherHomePage() {
         </div>
       </section>
     </>
+  );
+}
+
+export default function PublisherHomePage() {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh]" />}>
+      <PublisherHomeContent />
+    </Suspense>
   );
 }
