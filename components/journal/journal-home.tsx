@@ -39,9 +39,9 @@ export async function JournalHome({ journal }: JournalHomeProps) {
     <>
       <div className="border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-card)]">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 text-sm text-[var(--color-on-surface-muted)] md:px-6 lg:px-8">
-          <Link href="/" className="hover:text-[var(--color-primary)] hover:underline">Home</Link>
+          <Link href="/" className="hover:text-[var(--color-primary)] hover:underline">{c.journalBreadcrumbHome}</Link>
           <span aria-hidden="true">/</span>
-          <Link href="/journals" className="hover:text-[var(--color-primary)] hover:underline">Journals</Link>
+          <Link href="/journals" className="hover:text-[var(--color-primary)] hover:underline">{c.journalBreadcrumbJournals}</Link>
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-[var(--color-primary)]">{journal.name}</span>
         </div>
@@ -99,7 +99,7 @@ export async function JournalHome({ journal }: JournalHomeProps) {
                 <p className="max-w-prose text-lg font-semibold leading-7 text-[var(--color-on-primary)]">{journal.tagline}</p>
               )}
               <p className="max-w-prose text-pretty text-base leading-7 text-[var(--color-on-primary)]">
-                {journal.description ?? "Journal description has not been configured."}
+                {journal.description ?? c.journalAboutNoMission}
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-1">
