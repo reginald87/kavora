@@ -100,6 +100,7 @@ async function ApcBillingContent() {
         issuedAt: invoice.issuedAt.toISOString(),
         dueAt: invoice.dueAt.toISOString(),
         paidAt: invoice.paidAt?.toISOString() ?? null,
+        paymentProvider: (invoice as { paymentProvider?: string | null }).paymentProvider ?? null,
         paidByName: invoice.paidBy?.name ?? null,
       }))}
       articles={articles.map((article) => ({

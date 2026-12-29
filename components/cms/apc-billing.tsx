@@ -14,8 +14,10 @@ import {
 } from "lucide-react";
 import {
   createApcInvoiceAction,
+  createApcPaymentLinkAction,
   markApcInvoicePaidAction,
   type InvoiceActionState,
+  type PaymentLinkActionState,
 } from "@/app/actions/cms";
 import { CmsSidebar } from "@/components/cms/cms-sidebar";
 
@@ -38,6 +40,7 @@ type ApcInvoice = {
   issuedAt: string;
   dueAt: string;
   paidAt: string | null;
+  paymentProvider: string | null;
   paymentReference: string | null;
   paidByName: string | null;
   notes: string | null;
@@ -95,6 +98,25 @@ function statusClass(status: DisplayStatus) {
     default:
       return "bg-[var(--color-primary-container)] text-[var(--color-on-primary-container)]";
   }
+}
+
+function PaymentLinkForm({ invoiceId }: { invoiceId: string }) {
+  const [state, formAction, pending] = useActionState<PaymentLinkActionState, FormData>(createApcPaymentLinkAction, { ok: false, message: "" });
+  return (
+    <form action={formAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-[var(--color-outline-variant)] pt-3">
+      <input type="hidden" name="invoiceId" value={invoiceId} />
+      <label className="text-xs font-semibold">Payment provider
+        <select name="provider" defaultValue="paystack" className="mt-1 h-9 rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] bg-white px-2 text-sm font-normal">
+          <option value="paystack">Paystack</option>
+          <option value="flutterwave">Flutterwave</option>
+          <option value="interswitch">Interswitch</option>
+        </select>
+      </label>
+      <button type="submit" disabled={pending} className="h-9 rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 text-sm font-semibold text-[var(--color-primary)] disabled:opacity-60">{pending ? "Creating..." : "Create payment link"}</button>
+      {state.url && <a href={state.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[var(--color-primary)] underline">Open checkout</a>}
+      {state.message && <p role={state.ok ? "status" : "alert"} className={`w-full text-xs ${state.ok ? "text-[var(--color-success)]" : "text-[var(--color-error)]"}`}>{state.message}</p>}
+    </form>
+  );
 }
 
 function exportLedger(invoices: ApcInvoice[], asOf: string) {
@@ -319,6 +341,7 @@ function InvoiceDetailsDialog({
           <div className="sm:col-span-2"><dt className="text-xs uppercase text-[var(--color-on-surface-muted)]">Net due</dt><dd className="mt-1 font-mono text-xl font-bold text-[var(--color-primary)]">{formatMoney(invoice.netAmountCents, invoice.currency)}</dd></div>
           {invoice.paidAt && <div><dt className="text-xs uppercase text-[var(--color-on-surface-muted)]">Paid</dt><dd className="mt-1 font-semibold">{formatDate(invoice.paidAt)}</dd></div>}
           {invoice.paymentReference && <div><dt className="text-xs uppercase text-[var(--color-on-surface-muted)]">Payment reference</dt><dd className="mt-1 font-mono">{invoice.paymentReference}</dd></div>}
+          {invoice.paymentProvider && <div><dt className="text-xs uppercase text-[var(--color-on-surface-muted)]">Payment provider</dt><dd className="mt-1 font-semibold">{invoice.paymentProvider}</dd></div>}
           {invoice.paidByName && <div><dt className="text-xs uppercase text-[var(--color-on-surface-muted)]">Payment recorded by</dt><dd className="mt-1 font-semibold">{invoice.paidByName}</dd></div>}
           {invoice.notes && <div className="sm:col-span-2"><dt className="text-xs uppercase text-[var(--color-on-surface-muted)]">Internal notes</dt><dd className="mt-1 whitespace-pre-wrap">{invoice.notes}</dd></div>}
         </dl>
@@ -328,7 +351,7 @@ function InvoiceDetailsDialog({
             Print / Save as PDF
           </button>
         </div>
-        {invoice.status === "PENDING" && <MarkInvoicePaidForm invoice={invoice} />}
+        {invoice.status === "PENDING" && <><PaymentLinkForm invoiceId={invoice.id} /><MarkInvoicePaidForm invoice={invoice} /></>}
       </section>
     </div>
   );

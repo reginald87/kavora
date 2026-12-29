@@ -1213,6 +1213,48 @@ export async function createApcInvoiceAction(
   };
 }
 
+
+export type PaymentLinkActionState = { ok: boolean; message: string; url?: string };
+
+export async function createApcPaymentLinkAction(
+  _prev: PaymentLinkActionState,
+  formData: FormData,
+): Promise<PaymentLinkActionState> {
+  const session = await requireUserAdministrator();
+  const invoiceId = String(formData.get("invoiceId") ?? "");
+  const provider = String(formData.get("provider") ?? "") as "paystack" | "flutterwave" | "interswitch";
+  if (!invoiceId) return { ok: false, message: "Invoice is required." };
+  if (!["paystack","flutterwave","interswitch"].includes(provider)) return { ok: false, message: "Choose a payment provider." };
+
+  const invoice = await db.invoice.findUnique({ where: { id: invoiceId } });
+  if (!invoice) return { ok: false, message: "This invoice no longer exists." };
+  if (invoice.status !== "PENDING") return { ok: false, message: "Only pending invoices can be paid online." };
+  if (invoice.netAmountCents <= 0) return { ok: false, message: "This invoice has no payable amount." };
+  if (!invoice.payerEmail) return { ok: false, message: "Add a payer email before generating a payment link." };
+
+  const { initializePayment } = await import("@/lib/payments");
+  const base = (process.env.APP_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const callbackUrl = `${base}/api/payments/callback?invoiceId=${encodeURIComponent(invoice.id)}&provider=${encodeURIComponent(provider)}`;
+  const result = await initializePayment({
+    provider,
+    invoiceId: invoice.id,
+    invoiceNumber: invoice.invoiceNumber,
+    amountCents: invoice.netAmountCents,
+    currency: invoice.currency || "USD",
+    email: invoice.payerEmail,
+    payerName: invoice.payerName,
+    callbackUrl,
+  });
+  if (!result.ok) return { ok: false, message: result.message };
+
+  await db.invoice.update({
+    where: { id: invoice.id },
+    data: { paymentReference: `${result.provider}:${result.reference}` },
+  });
+  revalidatePath("/cms/apc-billing");
+  if (invoice.articleId) revalidatePath(`/cms/manuscripts/${invoice.articleId}`);
+  return { ok: true, message: "Payment link created.", url: result.authorizationUrl };
+}
 export async function markApcInvoicePaidAction(
   invoiceId: string,
   _previousState: InvoiceActionState,
@@ -1387,6 +1429,47 @@ const updateArticleSchema = z.object({
   }),
 });
 
+
+export async function deleteArticleAction(
+  _previousState: ArticleUpdateActionState,
+  formData: FormData,
+): Promise<ArticleUpdateActionState> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role !== "EDITOR" && session.role !== "ADMIN" && session.role !== "SUPER_ADMIN") {
+    redirect(session.role === "REVIEWER" ? "/reviewer" : "/author");
+  }
+  const id = String(formData.get("articleId") ?? "");
+  if (!id) return { ok: false, message: "Choose a manuscript." };
+  const article = await db.article.findUnique({ where: { id }, include: { journal: { select: { slug: true, id: true } } } });
+  if (!article) return { ok: false, message: "This manuscript no longer exists." };
+
+  await auditedMutation(
+    async (transaction) => {
+      await transaction.reviewerAssignment.deleteMany({ where: { articleId: id } });
+      await transaction.invoice.deleteMany({ where: { articleId: id } });
+      await transaction.articleAuthor.deleteMany({ where: { articleId: id } });
+      return transaction.article.delete({ where: { id } });
+    },
+    () => ({
+      category: "Editorial",
+      action: "Manuscript Deleted",
+      description: `Deleted manuscript "${article.title}" (${article.id}).`,
+      targetType: "Manuscript",
+      targetId: article.id,
+      actorId: session.id,
+      actorName: session.name,
+    }),
+  );
+
+  updateTag("articles");
+  updateTag("issues");
+  updateTag("journals");
+  revalidatePath("/cms/manuscripts");
+  revalidatePath(`/cms/journals/${article.journalId}`);
+  revalidatePath("/cms");
+  redirect("/cms/manuscripts");
+}
 export async function updateArticleAction(
   _previousState: ArticleUpdateActionState,
   formData: FormData,
@@ -1464,6 +1547,7 @@ export async function updateArticleAction(
     keywords: parsed.data.keywords ?? "[]",
     pdfUrl: parsed.data.pdfUrl,
     pdfFileName: parsed.data.pdfFileName,
+    publishedAt: parsed.data.publishedAt ? new Date(parsed.data.publishedAt + "T00:00:00.000Z") : (newStatus === "PUBLISHED" && !dbArticle.publishedAt ? new Date() : undefined),
   };
 
   // Authors: replace JSON string if authorsText was provided; otherwise keep existing

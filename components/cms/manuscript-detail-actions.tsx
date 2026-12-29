@@ -74,3 +74,70 @@ export function ManuscriptInvoicePayment({
     </form>
   );
 }
+
+
+import { useRouter } from "next/navigation";
+import { deleteArticleAction, updateArticleAction, type ArticleUpdateActionState } from "@/app/actions/cms";
+
+const statuses = ["DRAFT","SUBMITTED","UNDER_REVIEW","ACCEPTED","READY_FOR_PRODUCTION","PUBLISHED"] as const;
+const articleTypes = ["RESEARCH","REVIEW","CASE_STUDY","SHORT_COMMUNICATION","EDITORIAL"] as const;
+
+export function ManuscriptEditForm({
+  article,
+}: {
+  article: {
+    id: string;
+    title: string;
+    abstract: string;
+    articleType: string;
+    status: string;
+    doi: string | null;
+    pages: string | null;
+    keywords: string;
+    publishedAt: string | null;
+    pdfUrl: string | null;
+    pdfFileName: string | null;
+    authorsText: string;
+  };
+}) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState<ArticleUpdateActionState, FormData>(updateArticleAction, { ok: false, message: "" });
+  const [deleteState, deleteAction, deleting] = useActionState<ArticleUpdateActionState, FormData>(deleteArticleAction, { ok: false, message: "" });
+  return (
+    <section className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-5 sm:p-7">
+      <h2 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Manage manuscript</h2>
+      <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">Update metadata, change workflow status, or remove this record.</p>
+      <form action={async (fd)=>{ await formAction(fd); router.refresh(); }} className="mt-5 grid gap-4">
+        <input type="hidden" name="articleId" value={article.id} />
+        <label className="text-sm font-semibold">Title<input name="title" defaultValue={article.title} required className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+        <label className="text-sm font-semibold">Abstract<textarea name="abstract" defaultValue={article.abstract} rows={6} required className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-semibold">Status<select name="status" defaultValue={article.status} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal">{statuses.map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></label>
+          <label className="text-sm font-semibold">Article type<select name="articleType" defaultValue={article.articleType} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal">{articleTypes.map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-semibold">DOI<input name="doi" defaultValue={article.doi ?? ""} placeholder="10.xxxx/..." className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+          <label className="text-sm font-semibold">Pages<input name="pages" defaultValue={article.pages ?? ""} placeholder="e.g. 12-28" className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-semibold">Published date<input name="publishedAt" type="date" defaultValue={article.publishedAt ?? ""} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+          <label className="text-sm font-semibold">Keywords (comma-separated)<input name="keywords" defaultValue={article.keywords} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+        </div>
+        <label className="text-sm font-semibold">Authors (one per line)<textarea name="authorsText" defaultValue={article.authorsText} rows={3} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="text-sm font-semibold">PDF URL<input name="pdfUrl" defaultValue={article.pdfUrl ?? ""} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+          <label className="text-sm font-semibold">PDF file name<input name="pdfFileName" defaultValue={article.pdfFileName ?? ""} className="mt-1 w-full rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-normal" /></label>
+        </div>
+        {state.message && <p role={state.ok ? "status" : "alert"} className={`text-sm ${state.ok ? "text-[var(--color-success)]" : "text-[var(--color-error)]"}`}>{state.message}</p>}
+        <div className="flex flex-wrap gap-3">
+          <button type="submit" disabled={pending} className="rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] disabled:opacity-60">{pending ? "Saving..." : "Save changes"}</button>
+        </div>
+      </form>
+      <form action={deleteAction} className="mt-6 border-t border-[var(--color-outline-variant)] pt-4" onSubmit={(e)=>{ if(!confirm("Delete this manuscript permanently?")) e.preventDefault(); }}>
+        <input type="hidden" name="articleId" value={article.id} />
+        {deleteState.message && !deleteState.ok && <p role="alert" className="mb-2 text-sm text-[var(--color-error)]">{deleteState.message}</p>}
+        <button type="submit" disabled={deleting} className="rounded-[var(--radius-button)] border border-[var(--color-error)] px-4 py-2 text-sm font-semibold text-[var(--color-error)] disabled:opacity-60">{deleting ? "Deleting..." : "Delete manuscript"}</button>
+      </form>
+    </section>
+  );
+}

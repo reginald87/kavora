@@ -349,6 +349,7 @@ model Invoice {
   issuedAt          DateTime  @default(now())
   dueAt             DateTime
   paidAt            DateTime?
+  paymentProvider   String?
   paymentReference  String?
   paidById          String?
   notes             String?   @db.Text
