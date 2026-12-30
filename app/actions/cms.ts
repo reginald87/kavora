@@ -1343,7 +1343,7 @@ const siteContentKeys = [
   "contactFormNameLabel","contactFormEmailLabel","contactFormRoleLabel","contactFormJournalLabel","contactFormSubjectLabel","contactFormMessageLabel","contactFormAttachmentLabel","contactFormConsentLabel","contactFormConsentLinkLabel","contactFormSubmitLabel","contactFormDirectEmailLabel","contactFormSuccessTitle","contactFormSuccessBody","contactFormSendAnotherLabel","contactFormRequired","contactFormReferenceLabel","contactFormGeneralOption","contactFormRoleOther",
   "contactGeneralTitle","contactGeneralEmail","contactGeneralPhone","contactGeneralHours","contactAuthorTitle","contactAuthorEmail","contactAuthorBody","contactEditorialTitle","contactEditorialEmail","contactEditorialBody","contactResponseTitle","contactResponseBody","contactOfficeTitle","contactOfficeAddress","contactOfficeMeta","contactJournalHomepageLabel",
   "footerCompany","footerLocation","footerSlogan","footerJournals","footerMoreJournals","footerGovernance","footerRights","footerIndexedIn","footerEthicsLabel","footerPrivacyLabel","footerTermsLabel","footerAccessibilityLabel",
-  "cmsWorkspaceLabel","cmsWebsiteContentLabel","cmsAdministrationLabel","cmsOverviewLabel","cmsManuscriptsLabel","cmsPublisherPagesLabel","cmsContactMessagesLabel","cmsJournalPagesLabel","cmsPeopleLabel","cmsFinanceLabel","cmsSystemLogLabel","cmsViewPublicPortalLabel","cmsSignOutLabel","cmsBrandTitle","cmsBrandSubtitle","cmsNavLabel","cmsContinueLabel","cmsAccessDeniedMessage","cmsMessagesEyebrow","cmsMessagesTitle","cmsMessagesIntro","cmsMessagesPublisherTab","cmsMessagesJournalsTab","cmsMessagesPublisherCount","cmsMessagesJournalCount","cmsMessagesFilterJournal","cmsMessagesAllJournals","cmsMessagesNoPublisher","cmsMessagesNoJournal","cmsDashboardEyebrow","cmsDashboardTitle","cmsDashboardIntro","cmsDashboardActiveLabel","cmsDashboardPublishedLabel","cmsDashboardJournalsLabel","cmsDashboardUsersLabel","cmsDashboardJournalsTitle","cmsDashboardRecentTitle","cmsDashboardNoSubmissions","cmsDashboardPendingBilling","cmsDashboardRecentSystem",
+  "cmsWorkspaceLabel","cmsWebsiteContentLabel","cmsAdministrationLabel","cmsOverviewLabel","cmsManuscriptsLabel","cmsPublishedArticlesLabel","cmsPublisherPagesLabel","cmsContactMessagesLabel","cmsJournalPagesLabel","cmsPeopleLabel","cmsFinanceLabel","cmsSystemLogLabel","cmsViewPublicPortalLabel","cmsSignOutLabel","cmsBrandTitle","cmsBrandSubtitle","cmsNavLabel","cmsContinueLabel","cmsAccessDeniedMessage","cmsMessagesEyebrow","cmsMessagesTitle","cmsMessagesIntro","cmsMessagesPublisherTab","cmsMessagesJournalsTab","cmsMessagesPublisherCount","cmsMessagesJournalCount","cmsMessagesFilterJournal","cmsMessagesAllJournals","cmsMessagesNoPublisher","cmsMessagesNoJournal","cmsDashboardEyebrow","cmsDashboardTitle","cmsDashboardIntro","cmsDashboardActiveLabel","cmsDashboardPublishedLabel","cmsDashboardJournalsLabel","cmsDashboardUsersLabel","cmsDashboardJournalsTitle","cmsDashboardRecentTitle","cmsDashboardNoSubmissions","cmsDashboardPendingBilling","cmsDashboardRecentSystem",
   "cmsSaveLabel","cmsSavingLabel","cmsSectionsLabel","cmsFieldsLabel","cmsLoadingContentLabel",
 ] as const;
 
@@ -1430,6 +1430,59 @@ const updateArticleSchema = z.object({
 });
 
 
+
+
+export async function uploadManuscriptFileAction(
+  _previousState: ArticleUpdateActionState,
+  formData: FormData,
+): Promise<ArticleUpdateActionState> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role !== "EDITOR" && session.role !== "ADMIN" && session.role !== "SUPER_ADMIN") {
+    redirect(session.role === "REVIEWER" ? "/reviewer" : "/author");
+  }
+  const articleId = String(formData.get("articleId") ?? "");
+  if (!articleId) return { ok: false, message: "Choose a manuscript." };
+  const file = formData.get("manuscriptFile");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a manuscript file (PDF, DOC, or DOCX)." };
+  if (file.size > 20 * 1024 * 1024) return { ok: false, message: "The manuscript file must be 20 MB or smaller." };
+
+  const { getManuscriptExtension, storeManuscriptFile } = await import("@/lib/manuscript-storage");
+  const ext = getManuscriptExtension(file.name);
+  if (!ext) return { ok: false, message: "Upload a PDF, DOC, or DOCX file." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (ext === ".pdf" && new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+    return { ok: false, message: "The selected file does not have a valid PDF signature." };
+  }
+  if (ext === ".docx" && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
+    return { ok: false, message: "The selected file does not appear to be a valid DOCX document." };
+  }
+
+  const article = await db.article.findUnique({ where: { id: articleId }, select: { id: true, title: true, doi: true } });
+  if (!article) return { ok: false, message: "This manuscript no longer exists." };
+
+  await storeManuscriptFile(articleId, file.name, bytes);
+  const safeFileName = file.name.replace(/[\\/\u0000-\u001f\u007f]/g, "_").slice(0, 180) || `manuscript${ext}`;
+  await auditedMutation(
+    (transaction) => transaction.article.update({
+      where: { id: articleId },
+      data: { pdfUrl: `/api/manuscripts/${articleId}/file`, pdfFileName: safeFileName, pdfSizeBytes: file.size },
+    }),
+    () => ({
+      category: "Editorial",
+      action: "Manuscript File Uploaded",
+      description: `Uploaded manuscript file for "${article.title}".`,
+      targetType: "Manuscript",
+      targetId: articleId,
+      doi: article.doi,
+      actorId: session.id,
+      actorName: session.name,
+    }),
+  );
+  revalidatePath(`/cms/manuscripts/${articleId}`);
+  revalidatePath("/cms/manuscripts");
+  return { ok: true, message: "Manuscript file uploaded." };
+}
 export async function deleteArticleAction(
   _previousState: ArticleUpdateActionState,
   formData: FormData,
@@ -1444,6 +1497,8 @@ export async function deleteArticleAction(
   const article = await db.article.findUnique({ where: { id }, include: { journal: { select: { slug: true, id: true } } } });
   if (!article) return { ok: false, message: "This manuscript no longer exists." };
 
+  const { removeManuscriptFile } = await import("@/lib/manuscript-storage");
+  try { await removeManuscriptFile(id); } catch {}
   await auditedMutation(
     async (transaction) => {
       await transaction.reviewerAssignment.deleteMany({ where: { articleId: id } });

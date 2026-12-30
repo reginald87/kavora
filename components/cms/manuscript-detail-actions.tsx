@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   approveArticleForProductionAction,
   markApcInvoicePaidAction,
@@ -77,7 +77,7 @@ export function ManuscriptInvoicePayment({
 
 
 import { useRouter } from "next/navigation";
-import { deleteArticleAction, updateArticleAction, type ArticleUpdateActionState } from "@/app/actions/cms";
+import { deleteArticleAction, updateArticleAction, uploadManuscriptFileAction, type ArticleUpdateActionState } from "@/app/actions/cms";
 
 const statuses = ["DRAFT","SUBMITTED","UNDER_REVIEW","ACCEPTED","READY_FOR_PRODUCTION","PUBLISHED"] as const;
 const articleTypes = ["RESEARCH","REVIEW","CASE_STUDY","SHORT_COMMUNICATION","EDITORIAL"] as const;
@@ -137,6 +137,88 @@ export function ManuscriptEditForm({
         <input type="hidden" name="articleId" value={article.id} />
         {deleteState.message && !deleteState.ok && <p role="alert" className="mb-2 text-sm text-[var(--color-error)]">{deleteState.message}</p>}
         <button type="submit" disabled={deleting} className="rounded-[var(--radius-button)] border border-[var(--color-error)] px-4 py-2 text-sm font-semibold text-[var(--color-error)] disabled:opacity-60">{deleting ? "Deleting..." : "Delete manuscript"}</button>
+      </form>
+    </section>
+  );
+}
+
+
+export function ManuscriptFileManager({
+  articleId,
+  fileName,
+  hasFile,
+}: {
+  articleId: string;
+  fileName: string | null;
+  hasFile: boolean;
+}) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState<ArticleUpdateActionState, FormData>(uploadManuscriptFileAction, { ok: false, message: "" });
+  const [preview, setPreview] = useState<{ kind: "pdf" | "html" | "unsupported" | "error"; url?: string; html?: string; message?: string } | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+
+  async function loadPreview() {
+    setLoadingPreview(true);
+    try {
+      const res = await fetch(`/api/manuscripts/${articleId}/preview`, { cache: "no-store" });
+      if (!res.ok) {
+        setPreview({ kind: "error", message: "Could not load manuscript preview." });
+        return;
+      }
+      const data = await res.json();
+      setPreview(data);
+    } catch {
+      setPreview({ kind: "error", message: "Could not load manuscript preview." });
+    } finally {
+      setLoadingPreview(false);
+    }
+  }
+
+  return (
+    <section className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-xl font-semibold text-[var(--color-primary)]">Manuscript file</h2>
+          <p className="mt-1 text-sm text-[var(--color-on-surface-muted)]">{hasFile ? (fileName || "Manuscript file available") : "No manuscript file uploaded yet."}</p>
+        </div>
+        {hasFile && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={loadPreview} disabled={loadingPreview} className="rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 text-sm font-semibold text-[var(--color-primary)] disabled:opacity-60">
+              {loadingPreview ? "Loading..." : "View manuscript"}
+            </button>
+            <a href={`/api/manuscripts/${articleId}/file`} className="rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 text-sm font-semibold text-[var(--color-primary)]">Download</a>
+          </div>
+        )}
+      </div>
+
+      {preview?.kind === "pdf" && preview.url && (
+        <div className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-outline-variant)]">
+          <iframe title="Manuscript PDF preview" src={preview.url} className="h-[75vh] w-full bg-white" />
+        </div>
+      )}
+      {preview?.kind === "html" && (
+        <div className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-white">
+          <iframe title="Manuscript document preview" sandbox="" srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Georgia,serif;line-height:1.6;padding:24px;max-width:900px;margin:0 auto;color:#1a1a1a}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px}</style></head><body>${preview.html ?? ""}</body></html>`} className="h-[75vh] w-full bg-white" />
+        </div>
+      )}
+      {preview?.kind === "unsupported" && (
+        <p className="mt-4 rounded-[var(--radius-card)] bg-[var(--color-surface-subtle)] p-4 text-sm text-[var(--color-on-surface-muted)]">{preview.message || "Preview is not available for this file type. Use Download."}</p>
+      )}
+      {preview?.kind === "error" && (
+        <p role="alert" className="mt-4 text-sm text-[var(--color-error)]">{preview.message}</p>
+      )}
+
+      <form action={async (fd) => { await formAction(fd); router.refresh(); }} className="mt-5 border-t border-[var(--color-outline-variant)] pt-4">
+        <input type="hidden" name="articleId" value={articleId} />
+        <label className="block text-sm font-semibold">
+          {hasFile ? "Replace manuscript file" : "Upload manuscript file"}
+          <input name="manuscriptFile" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required className="mt-2 block w-full text-sm text-[var(--color-on-surface-muted)] file:mr-3 file:rounded-[var(--radius-button)] file:border file:border-[var(--color-outline-variant)] file:bg-[var(--color-surface)] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[var(--color-primary)]" />
+        </label>
+        <p className="mt-2 text-xs text-[var(--color-on-surface-muted)]">Accepted formats: PDF, DOC, DOCX. Maximum 20 MB.</p>
+        {state.message && <p role={state.ok ? "status" : "alert"} className={`mt-2 text-sm ${state.ok ? "text-[var(--color-success)]" : "text-[var(--color-error)]"}`}>{state.message}</p>}
+        <button type="submit" disabled={pending} className="mt-3 rounded-[var(--radius-button)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-[var(--color-on-primary)] disabled:opacity-60">
+          {pending ? "Uploading..." : hasFile ? "Replace file" : "Upload file"}
+        </button>
       </form>
     </section>
   );

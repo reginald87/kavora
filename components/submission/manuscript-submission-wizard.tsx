@@ -286,7 +286,7 @@ export function ManuscriptSubmissionWizard({
               </label>
               <p className="flex items-start gap-2 rounded-[var(--radius-card)] bg-[var(--color-success-container)] p-3 text-xs leading-5 text-[var(--color-on-success-container)]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                The PDF is kept outside the public web directory and is available only to you, authorized editorial staff, and assigned reviewers during review.
+                The file is kept outside the public web directory and is available only to you, authorized editorial staff, and assigned reviewers during review.
               </p>
               <label className="block text-sm font-semibold">
                 Data or code repository URL <span className="font-normal text-[var(--color-on-surface-muted)]">(optional)</span>

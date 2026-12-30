@@ -14,21 +14,21 @@ import {
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 
-export type CmsSection = "overview" | "manuscripts" | "journals" | "content" | "messages" | "users" | "billing" | "audit";
+export type CmsSection = "overview" | "manuscripts" | "articles" | "journals" | "content" | "messages" | "users" | "billing" | "audit";
 
 const linkClass =
   "flex shrink-0 items-center gap-2 rounded-[var(--radius-button)] px-4 py-2 text-sm font-semibold hover:bg-[var(--color-primary-hover)]";
 
 type CmsSidebarLabels = {
   workspace: string; websiteContent: string; administration: string;
-  overview: string; manuscripts: string; publisherPages: string; contactMessages: string; journalPages: string;
+  overview: string; manuscripts: string; articles: string; publisherPages: string; contactMessages: string; journalPages: string;
   people: string; finance: string; systemLog: string; viewPublicPortal: string; signOut: string;
   brandTitle: string; brandSubtitle: string; navLabel: string;
 };
 
 const defaultLabels: CmsSidebarLabels = {
   workspace: "Workspace", websiteContent: "Website content", administration: "Administration",
-  overview: "Overview", manuscripts: "Manuscripts", publisherPages: "Publisher pages", contactMessages: "Contact messages", journalPages: "Journal pages",
+  overview: "Overview", manuscripts: "Manuscripts", articles: "Published articles", publisherPages: "Publisher pages", contactMessages: "Contact messages", journalPages: "Journal pages",
   people: "People", finance: "Finance", systemLog: "System log", viewPublicPortal: "View Public Portal", signOut: "Sign out",
   brandTitle: "Kavora CMS", brandSubtitle: "Editorial & Ops", navLabel: "CMS navigation",
 };
@@ -69,6 +69,9 @@ export function CmsSidebar({
             <Link href="/cms/manuscripts" aria-current={active === "manuscripts" ? "page" : undefined} className={`${linkClass} ${active === "manuscripts" ? "border-l-2 border-[var(--color-accent)] bg-[var(--color-primary-hover)]" : ""}`}>
               <Archive className={`h-5 w-5 ${active === "manuscripts" ? "text-[var(--color-accent)]" : ""}`} /> {labels.manuscripts}
               {manuscriptCount !== undefined && <span className="ml-auto rounded-full bg-[var(--color-accent)] px-2 py-0.5 font-mono text-xs text-[var(--color-on-accent)]">{manuscriptCount}</span>}
+            </Link>
+            <Link href="/cms/articles" aria-current={active === "articles" ? "page" : undefined} className={`${linkClass} ${active === "articles" ? "border-l-2 border-[var(--color-accent)] bg-[var(--color-primary-hover)]" : ""}`}>
+              <FileText className={`h-5 w-5 ${active === "articles" ? "text-[var(--color-accent)]" : ""}`} /> {labels.articles}
             </Link>
           </div>
           <div className="flex gap-1 lg:mt-3 lg:flex-col">

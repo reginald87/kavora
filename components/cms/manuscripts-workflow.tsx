@@ -139,6 +139,8 @@ export function CmsManuscriptsWorkflow({
   activeCount,
   metrics,
   sidebarLabels,
+  pagination,
+  basePath = "/cms/manuscripts",
 }: {
   user: { name: string; role: string };
   journals: CmsJournal[];
@@ -146,6 +148,8 @@ export function CmsManuscriptsWorkflow({
   activeCount: number;
   metrics: { deskTriage: number; inReview: number; revision: number; production: number };
   sidebarLabels?: Record<string, string>;
+  pagination?: { page: number; pageSize: number; total: number };
+  basePath?: string;
 }) {
   const [query, setQuery] = useState("");
   const [journalFilter, setJournalFilter] = useState("ALL");
@@ -300,6 +304,16 @@ export function CmsManuscriptsWorkflow({
               </table>
             </div>
           </section>
+          {pagination && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] px-4 py-3 text-sm">
+              <p className="text-[var(--color-on-surface-muted)]">Showing {Math.min((pagination.page - 1) * pagination.pageSize + 1, pagination.total)}-{Math.min(pagination.page * pagination.pageSize, pagination.total)} of {pagination.total}</p>
+              <div className="flex items-center gap-2">
+                <Link href={`${basePath}?page=${Math.max(1, pagination.page - 1)}`} aria-disabled={pagination.page <= 1} className={`rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-semibold ${pagination.page <= 1 ? "pointer-events-none opacity-50" : "text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)]"}`}>Previous</Link>
+                <span className="font-mono text-xs text-[var(--color-on-surface-muted)]">Page {pagination.page} / {Math.max(1, Math.ceil(pagination.total / pagination.pageSize))}</span>
+                <Link href={`${basePath}?page=${pagination.page + 1}`} aria-disabled={pagination.page >= Math.ceil(pagination.total / pagination.pageSize)} className={`rounded-[var(--radius-button)] border border-[var(--color-outline-variant)] px-3 py-2 font-semibold ${pagination.page >= Math.ceil(pagination.total / pagination.pageSize) ? "pointer-events-none opacity-50" : "text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)]"}`}>Next</Link>
+              </div>
+            </div>
+          )}
         </main>
       </div>
       {isSubmissionOpen && <LogSubmissionDialog journals={journals} onClose={() => setSubmissionOpen(false)} />}

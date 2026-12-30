@@ -6,6 +6,7 @@ export function cmsSidebarLabels(c?: Record<string, string> | null) {
     administration: v.cmsAdministrationLabel,
     overview: v.cmsOverviewLabel,
     manuscripts: v.cmsManuscriptsLabel,
+    articles: v.cmsPublishedArticlesLabel || "Published articles",
     publisherPages: v.cmsPublisherPagesLabel,
     contactMessages: v.cmsContactMessagesLabel,
     journalPages: v.cmsJournalPagesLabel,

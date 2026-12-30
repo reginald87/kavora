@@ -441,6 +441,7 @@ export const siteContentDefaults = {
   cmsAdministrationLabel: "Administration",
   cmsOverviewLabel: "Overview",
   cmsManuscriptsLabel: "Manuscripts",
+  cmsPublishedArticlesLabel: "Published articles",
   cmsPublisherPagesLabel: "Publisher pages",
   cmsContactMessagesLabel: "Contact messages",
   cmsJournalPagesLabel: "Journal pages",

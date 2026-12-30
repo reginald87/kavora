@@ -7,14 +7,17 @@ import { CmsManuscriptsWorkflow } from "@/components/cms/manuscripts-workflow";
 import { getSiteContentMap } from "@/lib/queries/site-content";
 import { cmsSidebarLabels } from "@/lib/cms/labels";
 
-async function ManuscriptsContent() {
+async function ManuscriptsContent({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "EDITOR" && session.role !== "ADMIN" && session.role !== "SUPER_ADMIN") {
     redirect(session.role === "REVIEWER" ? "/reviewer" : "/author");
   }
 
-  const [journals, counts, activeCount, articles, c] = await Promise.all([
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam || "1") || 1);
+  const pageSize = 20;
+  const [journals, counts, total, articles, c] = await Promise.all([
     db.journal.findMany({
       orderBy: { sortOrder: "asc" },
       select: { id: true, slug: true, code: true, name: true },
@@ -24,7 +27,8 @@ async function ManuscriptsContent() {
     db.article.findMany({
       where: { status: { not: "PUBLISHED" } },
       orderBy: [{ submittedAt: "desc" }, { updatedAt: "desc" }],
-      take: 100,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
       include: {
         journal: { include: { editor: { select: { name: true } } } },
         _count: { select: { reviewerAssignments: true } },
@@ -57,7 +61,7 @@ async function ManuscriptsContent() {
         editorName: article.journal.editor?.name ?? "Unassigned",
         reviewerCount: article._count.reviewerAssignments,
       }))}
-      activeCount={activeCount}
+      activeCount={total}
       metrics={{
         deskTriage: countFor("SUBMITTED"),
         inReview: countFor("UNDER_REVIEW"),
@@ -65,14 +69,16 @@ async function ManuscriptsContent() {
         production: countFor("READY_FOR_PRODUCTION"),
       }}
       sidebarLabels={cmsSidebarLabels(c)}
+      pagination={{ page, pageSize, total }}
+      basePath="/cms/manuscripts"
     />
   );
 }
 
-export default function CmsManuscriptsPage() {
+export default function CmsManuscriptsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   return (
     <Suspense fallback={<div className="min-h-screen bg-[var(--color-surface)]" aria-label="Loading manuscripts" />}>
-      <ManuscriptsContent />
+      <ManuscriptsContent searchParams={searchParams} />
     </Suspense>
   );
 }

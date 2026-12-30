@@ -7,7 +7,7 @@ import { z } from "zod";
 import { auditedMutation } from "@/lib/audit";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { MAX_MANUSCRIPT_SIZE_BYTES, removeManuscriptPdf, storeManuscriptPdf } from "@/lib/manuscript-storage";
+import { MAX_MANUSCRIPT_SIZE_BYTES, getManuscriptExtension, removeManuscriptFile, storeManuscriptFile } from "@/lib/manuscript-storage";
 
 export type SubmitManuscriptState = {
   ok: boolean;
@@ -132,18 +132,22 @@ export async function submitManuscriptAction(
 
   const file = formData.get("manuscriptPdf");
   if (!(file instanceof File) || file.size === 0) {
-    return invalidSubmission("Choose the manuscript PDF to submit.", 3);
+    return invalidSubmission("Choose a manuscript file to submit (PDF, DOC, or DOCX).", 3);
   }
   if (file.size > MAX_MANUSCRIPT_SIZE_BYTES) {
-    return invalidSubmission("The manuscript PDF must be 20 MB or smaller.", 3);
+    return invalidSubmission("The manuscript file must be 20 MB or smaller.", 3);
   }
-  if (!file.name.toLowerCase().endsWith(".pdf")) {
-    return invalidSubmission("Upload a PDF file.", 3);
+  const ext = getManuscriptExtension(file.name);
+  if (!ext) {
+    return invalidSubmission("Upload a PDF, DOC, or DOCX file.", 3);
   }
 
   const fileContents = new Uint8Array(await file.arrayBuffer());
-  if (new TextDecoder().decode(fileContents.subarray(0, 5)) !== "%PDF-") {
+  if (ext === ".pdf" && new TextDecoder().decode(fileContents.subarray(0, 5)) !== "%PDF-") {
     return invalidSubmission("The selected file does not have a valid PDF signature.", 3);
+  }
+  if (ext === ".docx" && !(fileContents[0] === 0x50 && fileContents[1] === 0x4b)) {
+    return invalidSubmission("The selected file does not appear to be a valid DOCX document.", 3);
   }
 
   const journal = await db.journal.findUnique({
@@ -169,12 +173,12 @@ export async function submitManuscriptAction(
       isCorresponding: false,
     })),
   ];
-  const safeFileName = file.name.replace(/[\\/\u0000-\u001f\u007f]/g, "_").slice(0, 180) || "manuscript.pdf";
+  const safeFileName = file.name.replace(/[\\/\u0000-\u001f\u007f]/g, "_").slice(0, 180) || `manuscript${ext}`;
 
   try {
-    await storeManuscriptPdf(articleId, fileContents);
+    await storeManuscriptFile(articleId, file.name, fileContents);
   } catch (error) {
-    console.error("Could not store a submitted manuscript PDF.", error);
+    console.error("Could not store a submitted manuscript file.", error);
     return invalidSubmission("The manuscript file could not be stored. No submission was created; please retry.", 3);
   }
 
@@ -211,7 +215,7 @@ export async function submitManuscriptAction(
     );
   } catch (error) {
     try {
-      await removeManuscriptPdf(articleId);
+      await removeManuscriptFile(articleId);
     } catch (cleanupError) {
       throw new AggregateError(
         [error, cleanupError],
