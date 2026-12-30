@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { CmsSidebar } from "@/components/cms/cms-sidebar";
-import { ArticleProductionApproval, ManuscriptEditForm, ManuscriptInvoicePayment } from "@/components/cms/manuscript-detail-actions";
+import { ArticleProductionApproval, ManuscriptEditForm, ManuscriptFileManager, ManuscriptInvoicePayment } from "@/components/cms/manuscript-detail-actions";
 import { ReviewerAssignments } from "@/components/cms/reviewer-assignments";
 import { SectionTabs } from "@/components/cms/section-tabs";
 import { getSession } from "@/lib/auth";
@@ -158,6 +158,7 @@ async function ManuscriptDetailContent({
               {tab === "details" && (
                 <>
                 <ManuscriptEditForm article={{ id: article.id, title: article.title, abstract: article.abstract ?? "", articleType: article.articleType, status: article.status, doi: article.doi, pages: article.pages, keywords: (()=>{ try { const v=JSON.parse(article.keywords||"[]"); return Array.isArray(v)?v.join(", "):String(article.keywords||""); } catch { return article.keywords||""; } })(), publishedAt: article.publishedAt ? article.publishedAt.toISOString().slice(0,10) : null, pdfUrl: article.pdfUrl, pdfFileName: article.pdfFileName, authorsText: authors.join("\n") }} />
+                <ManuscriptFileManager articleId={article.id} fileName={article.pdfFileName} hasFile={Boolean(article.pdfUrl)} />
                 <section className="rounded-[var(--radius-card)] border border-[var(--color-outline-variant)] bg-[var(--color-surface-card)] p-5 sm:p-7">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--color-on-surface-muted)]">
                     <span>{article.journal.name}</span><span aria-hidden="true">·</span><span>{article.articleType.replaceAll("_", " ")}</span>
