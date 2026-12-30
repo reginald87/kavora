@@ -8,6 +8,7 @@ import { auditedMutation } from "@/lib/audit";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MAX_MANUSCRIPT_SIZE_BYTES, getManuscriptExtension, removeManuscriptFile, storeManuscriptFile } from "@/lib/manuscript-storage";
+import { sendManuscriptStageEmail } from "@/lib/email";
 
 export type SubmitManuscriptState = {
   ok: boolean;
@@ -228,5 +229,20 @@ export async function submitManuscriptAction(
   revalidatePath("/author");
   revalidatePath("/cms/manuscripts");
   revalidatePath("/cms");
+  try {
+    await sendManuscriptStageEmail({
+      recipientEmail: session.email,
+      recipientName: session.name,
+      subject: "Manuscript received - Kavora",
+      heading: "Submission received",
+      message: "We received your manuscript submission. You can track its status from your author dashboard.",
+      manuscriptTitle: parsed.data.title,
+      journalName: journal.code,
+      actionUrlPath: "/author",
+      actionLabel: "Open author dashboard",
+    });
+  } catch (error) {
+    console.error("Submission confirmation email failed", error);
+  }
   return { ok: true, message: "Your manuscript was submitted.", articleId };
 }

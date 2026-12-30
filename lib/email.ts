@@ -18,6 +18,18 @@ type ReviewerInvitationEmail = {
   hasReviewerAccount: boolean;
 };
 
+type ManuscriptStageEmail = {
+  recipientEmail: string;
+  recipientName: string;
+  subject: string;
+  heading: string;
+  message: string;
+  manuscriptTitle: string;
+  journalName?: string;
+  actionUrlPath?: string;
+  actionLabel?: string;
+};
+
 function requiredEnvironmentValue(name: string) {
   const value = process.env[name]?.trim();
   if (!value) throw new EmailConfigurationError(`Configure ${name} in the server environment to send email.`);
@@ -114,6 +126,60 @@ export async function sendContactReplyEmail(input: ContactReplyEmail) {
   }
 }
 
+
+async function sendTransactionalEmail({
+  recipientEmail,
+  subject,
+  text,
+  html,
+}: { recipientEmail: string; subject: string; text: string; html: string; }) {
+  const { transport, from } = buildTransport("send transactional email");
+  try {
+    const result = await transport.sendMail({
+      from,
+      to: recipientEmail,
+      replyTo: process.env.SMTP_REPLY_TO?.trim() || undefined,
+      subject,
+      text,
+      html,
+    });
+    const accepted = result.accepted.some((address) => address.toLowerCase() === recipientEmail.toLowerCase());
+    if (!accepted) throw new Error("SMTP server did not accept the recipient.");
+  } finally {
+    transport.close();
+  }
+}
+
+function appUrl(path: string) {
+  const appBaseUrl = requiredEnvironmentValue("APP_BASE_URL");
+  let baseUrl: URL;
+  try { baseUrl = new URL(appBaseUrl); } catch { throw new EmailConfigurationError("APP_BASE_URL must be an absolute HTTP or HTTPS URL."); }
+  if ((baseUrl.protocol !== "http:" && baseUrl.protocol !== "https:") || (process.env.NODE_ENV === "production" && baseUrl.protocol !== "https:")) {
+    throw new EmailConfigurationError("APP_BASE_URL must use HTTPS in production.");
+  }
+  return new URL(path, baseUrl).toString();
+}
+
+export async function sendManuscriptStageEmail(input: ManuscriptStageEmail) {
+  const greeting = `Hello ${input.recipientName},`;
+  const actionUrl = input.actionUrlPath ? appUrl(input.actionUrlPath) : null;
+  const text = [
+    greeting, "", input.message, "",
+    `Manuscript: ${input.manuscriptTitle}`,
+    input.journalName ? `Journal: ${input.journalName}` : null,
+    actionUrl ? `${input.actionLabel ?? "View details"}: ${actionUrl}` : null,
+    "", "Thank you,", "Kavora Journals",
+  ].filter((v): v is string => Boolean(v)).join("\n");
+  const html = `
+    <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1a1a1a">
+      <p>${escapeHtml(greeting)}</p>
+      <p style="white-space:pre-wrap">${escapeHtml(input.message)}</p>
+      <p><strong>Manuscript:</strong> ${escapeHtml(input.manuscriptTitle)}${input.journalName ? `<br><strong>Journal:</strong> ${escapeHtml(input.journalName)}` : ""}</p>
+      ${actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">${escapeHtml(input.actionLabel ?? "View details")}</a></p>` : ""}
+      <p>Thank you,<br>Kavora Journals</p>
+    </div>`;
+  await sendTransactionalEmail({ recipientEmail: input.recipientEmail, subject: input.subject, text, html });
+}
 
 export async function sendReviewerInvitationEmail({
   recipientEmail,

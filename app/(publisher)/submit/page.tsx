@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 async function SubmissionWizardContent() {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) redirect("/login?next=/submit");
   if (session.role === "REVIEWER") redirect("/reviewer");
 
   const [journalRecords, c] = await Promise.all([

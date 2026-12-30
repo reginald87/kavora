@@ -30,6 +30,11 @@ function isSessionRole(role: string): role is SessionUser["role"] {
   return ["AUTHOR", "REVIEWER", "EDITOR", "ADMIN", "SUPER_ADMIN"].includes(role);
 }
 
+function safeNextPath(value: FormDataEntryValue | null) {
+  const next = String(value ?? "");
+  return next.startsWith("/") && !next.startsWith("//") ? next : null;
+}
+
 export async function loginAction(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const parsed = loginSchema.safeParse({
     email: String(formData.get("email") ?? "").trim().toLowerCase(),
@@ -44,6 +49,8 @@ export async function loginAction(_prev: AuthActionState, formData: FormData): P
   if (!isSessionRole(user.role)) return { ok: false, message: "This account has an unsupported access role." };
 
   await setSession(user.id, user.role, user.passwordHash);
+  const next = safeNextPath(formData.get("next"));
+  if (next) redirect(next);
   if (user.role === "EDITOR" || user.role === "ADMIN" || user.role === "SUPER_ADMIN") redirect("/cms");
   if (user.role === "REVIEWER") redirect("/reviewer");
   if (user.role === "AUTHOR") redirect("/author");
@@ -91,7 +98,7 @@ export async function registerAction(_prev: AuthActionState, formData: FormData)
   );
 
   await setSession(user.id, "AUTHOR", passwordHash);
-  redirect("/author");
+  redirect(safeNextPath(formData.get("next")) ?? "/author");
 }
 
 export async function logoutAction(): Promise<void> {

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { auditedMutation } from "@/lib/audit";
-import { EmailConfigurationError, sendReviewerInvitationEmail } from "@/lib/email";
+import { EmailConfigurationError, sendManuscriptStageEmail, sendReviewerInvitationEmail } from "@/lib/email";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -578,6 +578,20 @@ export async function respondToReviewerAssignmentAction(
   revalidatePath("/reviewer");
   revalidatePath(`/reviewer/reviews/${assignment.id}`);
   revalidatePath(`/cms/manuscripts/${assignment.article.id}`);
+  if (assignment.article && session.email) {
+    try {
+      await sendManuscriptStageEmail({
+        recipientEmail: session.email,
+        recipientName: session.name,
+        subject: `Review invitation ${parsed.data.response.toLowerCase()} - Kavora`,
+        heading: "Review response recorded",
+        message: `You ${parsed.data.response.toLowerCase()} the review invitation for this manuscript.`,
+        manuscriptTitle: assignment.article.title,
+        actionUrlPath: "/reviewer",
+        actionLabel: "Open reviewer dashboard",
+      });
+    } catch (error) { console.error("Reviewer response email failed", error); }
+  }
   return { ok: true, message: parsed.data.response === "ACCEPTED" ? "Review invitation accepted." : "Review invitation declined." };
 }
 
@@ -635,5 +649,27 @@ export async function submitReviewerReportAction(
   revalidatePath("/reviewer");
   revalidatePath(`/reviewer/reviews/${assignment.id}`);
   revalidatePath(`/cms/manuscripts/${assignment.article.id}`);
+
+  const author = await db.article.findUnique({
+    where: { id: assignment.article.id },
+    select: { title: true, journal: { select: { code: true } }, correspondingAuthor: { select: { email: true, name: true } } },
+  });
+  const authorEmail = author?.correspondingAuthor?.email;
+  if (authorEmail) {
+    try {
+      await sendManuscriptStageEmail({
+        recipientEmail: authorEmail,
+        recipientName: author.correspondingAuthor?.name ?? "Author",
+        subject: "Review update on your manuscript - Kavora",
+        heading: "Review received",
+        message: "A reviewer report was submitted for your manuscript. The editorial office will review it and update your manuscript status.",
+        manuscriptTitle: author.title,
+        journalName: author.journal.code,
+        actionUrlPath: "/author",
+        actionLabel: "View in author dashboard",
+      });
+    } catch (error) { console.error("Review-submitted author email failed", error); }
+  }
+
   return { ok: true, message: "Review report submitted to the editorial team." };
 }

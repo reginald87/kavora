@@ -8,11 +8,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: c.registerTitle, description: c.registerDescription };
 }
 
-export default async function RegisterPage() {
-  const c = await getSiteContentMap();
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const [{ next }, c] = await Promise.all([searchParams, getSiteContentMap()]);
+  const safeNext = next?.startsWith("/") && !next.startsWith("//") ? next : undefined;
   return (
     <AuthShell>
-      <RegisterForm copy={{
+      <RegisterForm next={safeNext} copy={{
         signInTitle: c.authSignInTitle, signInIntro: c.authSignInIntro, email: c.authEmailLabel, password: c.authPasswordLabel, forgotPassword: c.authForgotPasswordLabel, signIn: c.authSignInButton, signingIn: c.authSigningInButton,
         registerTitle: c.authRegisterTitle, registerIntro: c.authRegisterIntro, fullName: c.authFullNameLabel, orcid: c.authOrcidLabel, passwordCreate: c.authPasswordCreateLabel, passwordCreatePlaceholder: c.authPasswordCreatePlaceholder, confirmPassword: c.authConfirmPasswordLabel, confirmPasswordPlaceholder: c.authConfirmPasswordPlaceholder,
         consentPrefix: c.authConsentPrefix, terms: c.authTermsLabel, privacy: c.authPrivacyLabel, createAccount: c.authCreateAccountButton, haveAccount: c.authHaveAccountLabel, needAccount: c.authNeedAccountLabel, staff: c.authStaffLabel, openCms: c.authOpenCmsLabel, orWithEmail: c.authOrWithEmail,

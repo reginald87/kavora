@@ -16,7 +16,7 @@ import {
 } from "@/components/auth/auth-parts";
 import { loginAction, type AuthActionState } from "@/app/actions/auth";
 
-export function LoginForm({ copy = defaultAuthCopy }: { copy?: AuthCopy }) {
+export function LoginForm({ copy = defaultAuthCopy, next }: { copy?: AuthCopy; next?: string }) {
   const [role, setRole] = useState<Role>("Reader");
   const [showPassword, setShowPassword] = useState(false);
   const goToRoleDestination = useRoleDestination(role);
@@ -37,6 +37,7 @@ export function LoginForm({ copy = defaultAuthCopy }: { copy?: AuthCopy }) {
       <OrWithEmail label={copy.orWithEmail} />
 
       <form className="flex flex-col gap-4" action={formAction}>
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         {state.message && (
           <div role="alert" className="rounded-[var(--radius-button)] border border-[var(--color-error-container)] bg-[var(--color-error-container)] px-3 py-2 text-sm text-[var(--color-on-error-container)]">
             {state.message}
@@ -60,7 +61,7 @@ export function LoginForm({ copy = defaultAuthCopy }: { copy?: AuthCopy }) {
         </button>
       </form>
 
-      <AuthFooter switchHref="/register" switchText={copy.needAccount} staffLabel={copy.staff} openCmsLabel={copy.openCms} />
+      <AuthFooter switchHref={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} switchText={copy.needAccount} staffLabel={copy.staff} openCmsLabel={copy.openCms} />
     </>
   );
 }

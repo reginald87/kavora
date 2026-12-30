@@ -8,6 +8,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { auditedMutation, type AuditEventInput } from "@/lib/audit";
 import { db } from "@/lib/db";
+import { sendManuscriptStageEmail } from "@/lib/email";
 import { saveJournalCoverUpload } from "@/lib/upload";
 import { JOURNAL_ACCENTS_BY_SLUG, type JournalSlug } from "@/lib/constants";
 import { hashPassword } from "@/lib/password";
@@ -1118,6 +1119,23 @@ export async function approveArticleForProductionAction(
   revalidatePath(`/cms/journals/${article.journalId}`);
   revalidatePath(`/article/${article.id}`);
   if (j) { revalidatePath(`/${j.slug}`); revalidatePath(`/${j.slug}/archives`); revalidatePath(`/${j.slug}/current-issue`); }
+
+  const author = await db.article.findUnique({ where: { id: article.id }, select: { title: true, journal: { select: { code: true } }, correspondingAuthor: { select: { email: true, name: true } } } });
+  if (author?.correspondingAuthor?.email) {
+    try {
+      await sendManuscriptStageEmail({
+        recipientEmail: author.correspondingAuthor.email,
+        recipientName: author.correspondingAuthor.name,
+        subject: "Manuscript approved for production - Kavora",
+        heading: "Manuscript update",
+        message: "Your manuscript has been approved for production.",
+        manuscriptTitle: author.title,
+        journalName: author.journal.code,
+        actionUrlPath: "/author",
+        actionLabel: "View in author dashboard",
+      });
+    } catch (error) { console.error("Production approval email failed", error); }
+  }
   return { ok: true, message: "Manuscript approved for production." };
 }
 
@@ -1658,6 +1676,26 @@ export async function updateArticleAction(
   revalidatePath(`/${dbArticle.journal.slug}/special-issues`);
   revalidatePath("/search");
   revalidatePath("/");
+
+  if (oldStatus !== newStatus) {
+    const author = dbArticle.correspondingAuthorId ? await db.user.findUnique({ where: { id: dbArticle.correspondingAuthorId }, select: { email: true, name: true } }) : null;
+    if (author?.email) {
+      const statusLabel = newStatus.replaceAll("_", " ").toLowerCase();
+      try {
+        await sendManuscriptStageEmail({
+          recipientEmail: author.email,
+          recipientName: author.name,
+          subject: `Manuscript status update: ${statusLabel} - Kavora`,
+          heading: "Manuscript status updated",
+          message: `Your manuscript status is now "${statusLabel}".`,
+          manuscriptTitle: parsed.data.title,
+          journalName: dbArticle.journal.code,
+          actionUrlPath: "/author",
+          actionLabel: "View in author dashboard",
+        });
+      } catch (error) { console.error("Status update email failed", error); }
+    }
+  }
 
   return { ok: true, message: "Article updated successfully." };
 }
